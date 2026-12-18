@@ -1,0 +1,177 @@
+// Servidor que imita a Mercado Libre, solo para probar localmente (no se despliega).
+// Publicaciones de relojes Casio con SKU, comisiones, cuotas, envíos, stock y promociones.
+import http from 'node:http';
+import crypto from 'node:crypto';
+
+const USER_ID = 777001;
+const P = (id, sku, title, price, qty, extra = {}) => ({
+  id, title, price, available_quantity: qty, status: 'active', listing_type_id: 'gold_special',
+  category_id: 'MLA1442', domain_id: 'MLA-WRISTWATCHES', seller_custom_field: sku, attributes: [], tags: [],
+  permalink: `https://articulo.mercadolibre.com.ar/${id.replace('MLA', 'MLA-')}`,
+  shipping: { free_shipping: price >= 33000, mode: 'me2' }, ...extra,
+});
+export const items = [
+  P('MLA2001', 'GA-2100-1A', 'Reloj Casio G-Shock GA-2100-1A', 189000, 4),
+  P('MLA2002', 'GA-2100-1A', 'Reloj Casio G-Shock GA-2100-1A 6 cuotas', 209000, 4, { listing_type_id: 'gold_pro' }),
+  P('MLA2003', null, 'Reloj Casio F-91W Clásico', 39900, 12, { attributes: [{ id: 'SELLER_SKU', value_name: 'F-91W-1' }] }),
+  P('MLA2004', 'A168WA-1', 'Reloj Casio Vintage A168WA-1', 74900, 0, { status: 'paused' }),
+  P('MLA2005', 'MTP-V002D-7B', 'Reloj Casio MTP-V002D-7B', 59900, 6, { tags: ['cuota-simple-3'] }),
+  P('MLA2006', 'LA670WA-1', 'Reloj Casio Mujer LA670WA-1', 54900, 3),
+  P('MLA2007', null, 'Reloj Casio W-218H (colores)', 29900, 0, {
+    seller_custom_field: null,
+    variations: [
+      { id: 71, seller_custom_field: 'W-218H-1A', available_quantity: 5, attributes: [] },
+      { id: 72, seller_custom_field: 'W-218H-2A', available_quantity: 2, attributes: [] },
+    ],
+  }),
+  P('MLA2008', 'AE-1200WH-1A', 'Reloj Casio AE-1200WH-1A World Time', 64900, 8),
+];
+for (const it of items) if (it.variations) it.available_quantity = it.variations.reduce((a, v) => a + v.available_quantity, 0);
+
+// Promociones por publicación. regular = precio de lista; la promo vigente más baja define el precio final.
+const promos = {
+  MLA2001: [{ id: 'P-DEAL-NAV', type: 'DEAL', status: 'started', name: 'Navidad', price: 169000, original_price: 189000, min: 120000, max: 180000, finish_date: '2026-12-26T02:59:59Z' }],
+  MLA2005: [{ id: 'PD-1', type: 'PRICE_DISCOUNT', status: 'started', name: 'Descuento propio', price: 53900, original_price: 59900, finish_date: '2026-12-28T02:59:59Z' }],
+  MLA2006: [{ id: 'P-DEAL-NAV', type: 'DEAL', status: 'candidate', name: 'Navidad', original_price: 54900, min: 38000, max: 52000, finish_date: '2026-12-26T02:59:59Z' },
+    { id: 'P-DOD', type: 'DOD', status: 'candidate', name: 'Oferta del día' }],
+};
+const finalPrice = (it) => {
+  const vig = (promos[it.id] || []).filter((p) => p.status === 'started' && p.price);
+  return vig.length ? Math.min(...vig.map((p) => p.price)) : it.price;
+};
+
+const codes = new Map();
+let refreshToken = 'TG-initial';
+let accessCounter = 0;
+let currentAccess = null;
+const stats = { calls: 0, retries429: 0, refreshes: 0, writes: [] };
+const flaky = process.env.MOCK_FLAKY !== '0';
+
+function json(res, status, body) { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); }
+async function body(req) { let raw = ''; for await (const c of req) raw += c; try { return JSON.parse(raw || '{}'); } catch { return {}; } }
+
+const server = http.createServer(async (req, res) => {
+  const u = new URL(req.url, 'http://x');
+  const p = u.pathname;
+
+  if (p === '/authorization') {
+    const ch = u.searchParams.get('code_challenge');
+    const code = 'CODE' + crypto.randomBytes(4).toString('hex');
+    codes.set(code, ch);
+    const back = new URL(u.searchParams.get('redirect_uri'));
+    back.searchParams.set('code', code);
+    back.searchParams.set('state', u.searchParams.get('state'));
+    res.writeHead(302, { Location: back.toString() });
+    return res.end();
+  }
+
+  if (p === '/oauth/token' && req.method === 'POST') {
+    let raw = ''; for await (const c of req) raw += c;
+    const f = new URLSearchParams(raw);
+    if (f.get('client_id') !== '123' || f.get('client_secret') !== 'secreto') return json(res, 401, { message: 'invalid client' });
+    if (f.get('grant_type') === 'authorization_code') {
+      const ch = codes.get(f.get('code'));
+      if (ch === undefined) return json(res, 400, { message: 'invalid code' });
+      if (ch && crypto.createHash('sha256').update(f.get('code_verifier') || '').digest('base64url') !== ch) return json(res, 400, { message: 'invalid code_verifier' });
+      codes.delete(f.get('code'));
+    } else if (f.get('grant_type') === 'refresh_token') {
+      if (f.get('refresh_token') !== refreshToken) return json(res, 400, { message: 'invalid refresh_token (ya usado)' });
+      stats.refreshes++;
+    } else return json(res, 400, { message: 'bad grant' });
+    refreshToken = 'TG-' + crypto.randomBytes(4).toString('hex');
+    currentAccess = 'APP_USR-' + (++accessCounter);
+    return json(res, 200, { access_token: currentAccess, token_type: 'bearer', expires_in: Number(process.env.MOCK_EXPIRES || 10800), scope: 'offline_access read write', user_id: USER_ID, refresh_token: refreshToken });
+  }
+
+  if (p === '/__stats') return json(res, 200, stats);
+  if (p === '/__item') return json(res, 200, items.find((x) => x.id === u.searchParams.get('id')) || null);
+
+  // --- API (requiere token) ---
+  stats.calls++;
+  if (req.headers.authorization !== `Bearer ${currentAccess}`) return json(res, 401, { message: 'invalid_token' });
+  if (flaky && req.method === 'GET' && Math.random() < 0.04) { stats.retries429++; return json(res, 429, { message: 'too many requests' }); }
+
+  let m;
+  if ((m = p.match(/^\/users\/(\d+)\/items\/search$/))) {
+    const want = (u.searchParams.get('seller_sku') || u.searchParams.get('sku') || '').toUpperCase();
+    const bySellerSku = u.searchParams.has('seller_sku');
+    const hits = items.filter((it) => {
+      const attr = (it.attributes || []).find((a) => a.id === 'SELLER_SKU')?.value_name;
+      const codes2 = [...(bySellerSku ? [attr] : [it.seller_custom_field]), ...(it.variations || []).map((v) => v.seller_custom_field)];
+      return codes2.some((c) => c && c.toUpperCase() === want);
+    }).map((it) => it.id);
+    return json(res, 200, { results: hits, paging: { total: hits.length } });
+  }
+  if ((m = p.match(/^\/items\/(MLA\d+)\/sale_price$/))) {
+    const it = items.find((x) => x.id === m[1]);
+    if (!it) return json(res, 404, { message: 'not found' });
+    const fp = finalPrice(it), pr = (promos[it.id] || []).find((x) => x.status === 'started' && x.price === fp);
+    return json(res, 200, { amount: fp, regular_amount: fp < it.price ? it.price : null, promotion_id: pr?.id || null, promotion_type: pr?.type || null });
+  }
+  if ((m = p.match(/^\/items\/(MLA\d+)$/))) {
+    const it = items.find((x) => x.id === m[1]);
+    if (!it) return json(res, 404, { message: 'not found' });
+    if (req.method === 'PUT') {
+      const b = await body(req);
+      stats.writes.push({ path: p, body: b });
+      if (Array.isArray(b.variations)) {
+        for (const v of b.variations) { const vv = it.variations?.find((x) => x.id === v.id); if (!vv) return json(res, 400, { message: 'variation not found' }); vv.available_quantity = v.available_quantity; }
+        it.available_quantity = it.variations.reduce((a, v) => a + v.available_quantity, 0);
+      } else if (b.available_quantity !== undefined) it.available_quantity = b.available_quantity;
+      if (it.available_quantity === 0 && it.status === 'active') it.status = 'paused';
+      return json(res, 200, it);
+    }
+    return json(res, 200, it);
+  }
+  if ((m = p.match(/^\/sites\/(\w+)\/listing_prices$/))) {
+    const price = Number(u.searchParams.get('price')), lt = u.searchParams.get('listing_type_id');
+    const venta = 14, cuotas = lt === 'gold_pro' ? 8.5 : (String(u.searchParams.get('tags') || '').includes('cuota-simple-3') ? 4.5 : 0);
+    const fixed = price < 33000 ? 2400 : 0;
+    return json(res, 200, [{ listing_type_id: lt, sale_fee_amount: Math.round(price * (venta + cuotas) / 100 + fixed), sale_fee_details: { percentage_fee: venta + cuotas, meli_percentage_fee: venta, financing_add_on_fee: cuotas, fixed_fee: fixed } }]);
+  }
+  if ((m = p.match(/^\/users\/(\d+)\/shipping_options\/free$/))) {
+    const id = u.searchParams.get('item_id');
+    if (!items.find((x) => x.id === id)) return json(res, 404, { message: 'item not found' });
+    return json(res, 200, { coverage: { all_country: { list_cost: 6900 + (Number(id.slice(3)) % 3) * 500, currency_id: 'ARS' } } });
+  }
+
+  // --- Promociones ---
+  if ((m = p.match(/^\/seller-promotions\/items\/(MLA\d+)$/))) {
+    const id = m[1], list = promos[id] || (promos[id] = []);
+    if (req.method === 'GET') return json(res, 200, list.map(({ min, max, ...x }) => x));
+    const b = req.method === 'DELETE' ? {} : await body(req);
+    stats.writes.push({ method: req.method, path: p, query: Object.fromEntries(u.searchParams), body: b });
+    if (req.method === 'DELETE') {
+      const t = u.searchParams.get('promotion_type'), pid = u.searchParams.get('promotion_id');
+      const i = list.findIndex((x) => x.type === t && (!pid || x.id === pid));
+      if (i < 0) return json(res, 404, { message: 'promotion not found' });
+      if (t === 'PRICE_DISCOUNT') list.splice(i, 1); else { list[i].status = 'candidate'; delete list[i].price; }
+      return json(res, 200, {});
+    }
+    if (b.promotion_type === 'DEAL') {
+      const pr = list.find((x) => x.id === b.promotion_id);
+      if (!pr) return json(res, 404, { message: 'promotion not found' });
+      if (b.deal_price < pr.min || b.deal_price > pr.max) return json(res, 400, { message: 'deal_price out of range' });
+      if (req.method === 'POST' && pr.status !== 'candidate') return json(res, 400, { message: 'item already in promotion' });
+      if (req.method === 'PUT' && pr.status !== 'started') return json(res, 400, { message: 'item not in promotion' });
+      pr.status = 'started'; pr.price = b.deal_price;
+      return json(res, 200, { price: b.deal_price });
+    }
+    if (b.promotion_type === 'PRICE_DISCOUNT' && req.method === 'POST') {
+      const it = items.find((x) => x.id === id);
+      const price = Math.round(it.price * (1 - b.discount_percent / 100));
+      list.push({ id: 'PD-' + Date.now(), type: 'PRICE_DISCOUNT', status: 'started', name: 'Descuento propio', price, original_price: it.price, finish_date: b.finish_date + 'Z' });
+      return json(res, 200, { price });
+    }
+    return json(res, 400, { message: 'unsupported' });
+  }
+  if ((m = p.match(/^\/seller-promotions\/promotions\/([^/]+)\/items$/))) {
+    const id = u.searchParams.get('item_id'), pr = (promos[id] || []).find((x) => x.id === decodeURIComponent(m[1]));
+    if (!pr) return json(res, 200, { results: [] });
+    return json(res, 200, { results: [{ id, status: pr.status, price: pr.price, original_price: pr.original_price, min_discounted_price: pr.min, max_discounted_price: pr.max }] });
+  }
+  return json(res, 404, { message: 'not found ' + p });
+});
+
+const PORT = Number(process.env.MOCK_PORT || 4010);
+server.listen(PORT, () => console.log(`Mercado Libre simulado en http://localhost:${PORT}`));

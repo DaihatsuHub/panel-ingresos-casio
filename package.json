@@ -1,0 +1,15 @@
+{
+  "name": "panel-ingresos-casio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Panel de ingresos de relojes Casio: stock y precios en Mercado Libre",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "node dev/server.js",
+    "test": "node dev/test.mjs"
+  },
+  "dependencies": {
+    "@upstash/redis": "^1.34.0"
+  }
+}

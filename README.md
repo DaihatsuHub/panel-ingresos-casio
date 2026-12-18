@@ -1,0 +1,88 @@
+# Ingresos Casio: stock y precios en Mercado Libre
+
+Panel web para cargar en Mercado Libre el stock y el precio de los relojes que entraron.
+
+1. Cargás el archivo de tu sistema (Excel o CSV). Tiene que tener SKU, fecha del último ingreso, stock total, cantidad del último ingreso y costo en dólares.
+2. Elegís la fecha de un ingreso y aparecen los modelos de ese ingreso.
+3. **Actualizar desde Mercado Libre** trae, para esos modelos, el stock de cada publicación, el precio final (con la promoción vigente), la comisión por venta, la comisión por cuotas y el envío.
+4. Desde la tabla se carga el **stock nuevo** de cada publicación y se **aplica un precio** entrando a una promoción permitida.
+
+El archivo del sistema y el tipo de cambio quedan guardados en el servidor, así que todos los que entran con la contraseña ven lo mismo. Los precios de simulación y los stocks escritos sin enviar quedan solo en el navegador de cada uno.
+
+Está hecho sobre la misma base que el Panel de márgenes. Es un proyecto aparte, con su propia base de datos y su propia aplicación de Mercado Libre.
+
+## Publicarlo en Vercel (paso a paso)
+
+### 1. Crear el proyecto en Vercel
+1. En vercel.com: *Add New → Project*.
+2. Elegí el repositorio `panel-ingresos-casio` y tocá **Deploy** sin cambiar nada (Framework: *Other*).
+3. Copiá la dirección que te asigna, por ejemplo `https://panel-ingresos-casio.vercel.app`.
+
+### 2. Agregar la base de datos
+1. En el proyecto: pestaña **Storage**.
+2. Creá una base **Upstash Redis** nueva (el plan gratuito alcanza) y conectala a este proyecto. No uses la del Panel de márgenes.
+
+### 3. Crear la aplicación en Mercado Libre
+Conviene una aplicación **nueva**, distinta de la del Panel de márgenes. Si las dos comparten aplicación, conectar una puede desconectar la otra.
+
+1. Entrá al DevCenter de Mercado Libre con la cuenta **titular** y elegí *Crear nueva aplicación*.
+2. **URI de redirect:** `https://TU-DIRECCION.vercel.app/api/ml-callback`.
+3. **PKCE:** activado.
+4. **Permisos:** lectura **y escritura** en *Publicación y sincronización*. La escritura hace falta para cambiar stock y promociones. Si ofrece *Promociones* o *Marketing*, marcá lectura y escritura. Si ofrece el acceso *offline*, activalo.
+5. Guardá y copiá el **App ID** y la **clave secreta**.
+
+### 4. Cargar las variables en Vercel
+En *Settings → Environment Variables*:
+
+| Nombre | Valor |
+|---|---|
+| `ML_CLIENT_ID` | El App ID de la aplicación nueva |
+| `ML_CLIENT_SECRET` | La clave secreta de la aplicación nueva |
+| `ML_REDIRECT_URI` | `https://TU-DIRECCION.vercel.app/api/ml-callback` |
+| `PANEL_PASSWORD` | La contraseña para entrar (6 caracteres o más). Es la que le pasás a tu jefe junto con el link. |
+| `SESSION_SECRET` | Un texto largo y aleatorio, de 32 caracteres o más |
+
+Opcionales: `ML_SITE` (por defecto `MLA`) y `ML_USE_PKCE` (poné `false` solo si desactivaste PKCE en la aplicación).
+
+### 5. Volver a publicar
+En *Deployments*, abrí el último y elegí **Redeploy**, para que tome las variables.
+
+### 6. Primer uso
+1. Entrá con la contraseña y tocá **Conectar con Mercado Libre**. Lo hace una vez el titular de la cuenta.
+2. **Cargar archivo del sistema**. La primera vez elegís qué columna es cada dato. Después se acuerda solo, mientras las columnas no cambien.
+3. Elegí la fecha y tocá **Actualizar N modelos desde Mercado Libre**.
+4. Antes de confiar en todo, compará 2 o 3 modelos contra Mercado Libre: stock, precio final, comisiones y envío.
+
+## Cómo se usa el stock nuevo
+
+- Escribí el número en la columna **Stock nuevo**, o tocá la sugerencia "ML + entró".
+- Los botones de arriba completan todas las filas visibles: con el stock de la publicación más lo que entró, o con el stock total del sistema.
+- **Enviar** manda una fila. **Enviar N cambios de stock** manda todas. Siempre se muestra un resumen para confirmar antes.
+- Antes de cada cambio, el panel verifica que el stock en Mercado Libre siga siendo el que se veía. Si hubo una venta en el medio, ese cambio no se hace y se avisa.
+- Con stock 0, Mercado Libre pausa la publicación. Una publicación pausada puede no reactivarse sola al recibir stock.
+
+## Si algo falla
+
+| Mensaje o síntoma | Qué hacer |
+|---|---|
+| "Falta conectar la base de datos Redis" | Repetí el paso 2 y volvé a publicar. |
+| "Faltan ML_CLIENT_ID…" o "Falta configurar PANEL_PASSWORD" | Revisá las variables del paso 4 y volvé a publicar. |
+| Mercado Libre dice que la `redirect_uri` no coincide | La URI de la aplicación y `ML_REDIRECT_URI` tienen que ser idénticas, letra por letra. |
+| "Mercado Libre no permitió modificar…" | Falta el permiso de escritura en la aplicación. Agregalo y tocá **Reconectar cuenta**. |
+| Un modelo aparece "Sin publicar" pero está publicado | La publicación no tiene ese SKU cargado (campo SKU o código del vendedor), o está escrito distinto. |
+| Fechas que quedan como "Sin fecha" | El panel lee fechas de Excel y textos como 15/12/2026, 15-12-26 o 2026-12-15 (día primero). |
+
+## Probar en tu computadora (opcional)
+
+```
+npm install
+npm test        # prueba completa contra un Mercado Libre simulado
+npm run dev     # panel local en http://localhost:3000 (sin base de datos real)
+```
+
+## Estructura
+
+- `public/index.html`: el panel. `public/vendor/xlsx.full.min.js`: lector de Excel (SheetJS 0.18.5). Solo se carga cuando abrís un archivo Excel.
+- `api/`: funciones del servidor: `session`, `ml-login`, `ml-callback`, `data`, `sync`, `system` (archivo del sistema), `settings` (tipo de cambio e impuestos), `update-stock`, `apply-price`.
+- `lib/`: acceso a Mercado Libre, actualización por etapas, stock, promociones, sesión y almacenamiento.
+- `dev/`: Mercado Libre simulado y pruebas.
