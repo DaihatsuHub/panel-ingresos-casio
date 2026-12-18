@@ -41,7 +41,7 @@ const PID = { MLA2001: 'MLA19001', MLA2002: 'MLA19001', MLA2003: 'MLA19003', MLA
 for (const it of items) if (PID[it.id]) it.catalog_product_id = PID[it.id];
 items.find((x) => x.id === 'MLA2011').variations[0].catalog_product_id = 'MLA19011';
 // Competidores: vendedores 888001 (RELOJESYA) y 888002 (TIEMPO_SHOP).
-const users = { 888001: 'RELOJESYA', 888002: 'TIEMPO_SHOP', 888003: 'OTRO_VENDEDOR', [777001]: 'MI_TIENDA' };
+const users = { 888001: 'RELOJESYA', 888002: 'TIEMPO_SHOP', 888003: 'OTRO_VENDEDOR', 888004: 'PLANETA_ZENOK', [777001]: 'MI_TIENDA' };
 const others = [
   { id: 'MLA9001', seller_id: 888001, catalog_product_id: 'MLA19001', price: 175000, original_price: 199000 },
   { id: 'MLA9002', seller_id: 888001, catalog_product_id: 'MLA19003', price: 41500, original_price: null },
@@ -49,6 +49,9 @@ const others = [
   { id: 'MLA9101', seller_id: 888002, catalog_product_id: 'MLA19001', price: 182000, original_price: null },
   { id: 'MLA9102', seller_id: 888002, catalog_product_id: 'MLA19001', price: 179000, original_price: null },
   { id: 'MLA9201', seller_id: 888003, catalog_product_id: 'MLA19003', price: 35000, original_price: null },
+  // fuera del catálogo: solo se encuentran buscando entre las publicaciones del vendedor
+  { id: 'MLA9301', seller_id: 888004, catalog_product_id: null, price: 71000, original_price: 79000, title: 'Reloj Casio Vintage A168WA-1 Plateado' },
+  { id: 'MLA9302', seller_id: 888004, catalog_product_id: 'MLA19003', price: 40900, original_price: null, title: 'Casio F-91W-1' },
 ];
 for (const it of items) if (it.variations) it.available_quantity = it.variations.reduce((a, v) => a + v.available_quantity, 0);
 
@@ -166,6 +169,17 @@ const server = http.createServer(async (req, res) => {
       .filter((x) => !sid || x.seller_id === sid);
     if (!res2.length && !sid) return json(res, 404, { message: 'product without items' });
     return json(res, 200, { paging: { total: res2.length, offset: 0, limit: 100 }, results: res2 });
+  }
+  if ((m = p.match(/^\/sites\/MLA\/search$/))) {
+    const nick = u.searchParams.get('nickname');
+    if (nick) {
+      const id = Object.keys(users).find((k) => users[k] === nick.toUpperCase());
+      return json(res, 200, id ? { seller: { id: Number(id), nickname: users[id] }, results: [] } : { results: [] });
+    }
+    const sid = Number(u.searchParams.get('seller_id')), q = String(u.searchParams.get('q') || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const r2 = others.filter((o) => o.seller_id === sid && String(o.title || '').toLowerCase().replace(/[^a-z0-9]/g, '').includes(q))
+      .map((o) => ({ id: o.id, title: o.title, price: o.price, original_price: o.original_price, seller: { id: o.seller_id } }));
+    return json(res, 200, { results: r2 });
   }
   if ((m = p.match(/^\/users\/(\d+)$/))) {
     return users[m[1]] ? json(res, 200, { id: Number(m[1]), nickname: users[m[1]] }) : json(res, 404, { message: 'user not found' });

@@ -270,7 +270,7 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
     <p><b>Sistema</b>: sale del archivo que cargás. <b>ML</b>: sale de Mercado Libre (con “Actualizar”). <b>Calculado</b>: lo resuelve el panel. <b>Vos</b>: lo escribís en la tabla.</p>
     <p>Stock nuevo: escribilo en la fila (o completalo con el stock total del sistema con el botón de arriba) y tocá “Enviar”. Antes de cambiar nada se muestra el resumen para confirmar. Si en Mercado Libre el stock cambió desde la última actualización (por ejemplo, por una venta), ese modelo no se modifica y se avisa.</p>
     <p>Margen: al precio de venta final (con la promoción vigente) se le resta el IVA, los ingresos brutos, la comisión por venta, la comisión por cuotas y el envío. Ese resultado se divide por el costo en pesos (USD × tipo de cambio) y se resta 1. Si queda $ 135 y el reloj costó $ 100, el margen es 35%. Las comisiones se muestran sin IVA (16% pasa a 13,22%).</p>
-    <p>Competencia: precio final al que vende cada competidor el mismo modelo, leído de la página de catálogo del producto (si tiene varias publicaciones, la más barata). “no compite”: no tiene ese modelo compitiendo en el catálogo; puede tenerlo publicado fuera del catálogo.</p>
+    <p>Competencia: precio final al que vende cada competidor el mismo modelo, leído de la página de catálogo del producto (si tiene varias publicaciones, la más barata). Si no está en el catálogo, se busca el SKU entre sus publicaciones (“fuera del catálogo”). “no lo tiene”: no apareció de ninguna de las dos formas. “no se pudo ver”: Mercado Libre no dejó consultarlo (pasá el mouse para ver el motivo).</p>
     <p>Precio de simulación: escribí un precio y se recalcula el margen con las comisiones y el envío de esa publicación. Con “Aplicar” elegís cómo ponerlo: en una promoción permitida (para subir el precio dentro de una campaña, la publicación sale y vuelve a entrar) o sin promoción. Los precios que escribas quedan guardados en este navegador.</p>
   </div>
 </div>
@@ -561,14 +561,14 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
   function mlLink(id) { return /^MLA\d+$/.test(String(id || '')) ? 'https://articulo.mercadolibre.com.ar/' + String(id).replace(/^MLA/, 'MLA-') : ''; }
   function compCell(r, cp) {
     if (!r.pub) return NA;
-    if (!r.pid) return '<span class="na" title="Esta publicación no está asociada a un producto de catálogo, así que no se puede comparar">sin catálogo</span>';
     var x = r.comp && r.comp[cp.id];
     if (!x) return '<span class="na" title="Tocá “Actualizar desde Mercado Libre” para traer este precio">sin consultar</span>';
-    if (x.no) return '<span class="na" title="No tiene publicación compitiendo en el catálogo de este modelo (puede tenerlo fuera del catálogo)">no compite</span>';
-    if (x.error) return '<span class="na">no se pudo leer</span>';
+    if (x.no) return '<span class="na" title="No aparece en el catálogo de este modelo' + (x.via === 'busqueda' ? ' ni buscando el SKU entre sus publicaciones' : '') + '">no lo tiene</span>';
+    if (x.error) return '<span class="na" title="' + (x.status === 403 || x.status === 401 ? 'Mercado Libre no deja consultar las publicaciones de este vendedor' : 'Mercado Libre respondió con un error') + (x.status ? ' (' + x.status + ')' : '') + '">no se pudo ver</span>';
     var link = mlLink(x.itemId), p = link ? '<a href="' + esc(link) + '" target="_blank" rel="noopener" style="color:inherit">' + m(x.precio) + '</a>' : m(x.precio);
     var out = '<span class="big">' + p + '</span>';
     if (x.lista > x.precio) out += '<span class="s2">Promo · lista ' + m(x.lista) + '</span>';
+    if (x.via === 'busqueda') out += '<span class="s2" title="Encontrado buscando el SKU entre sus publicaciones">fuera del catálogo</span>';
     if (r.precio > 0) {
       var d = r.precio / x.precio - 1;
       out += Math.abs(d) < 0.005 ? '<span class="s2">mismo precio que vos</span>'

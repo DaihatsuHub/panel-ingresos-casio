@@ -130,9 +130,21 @@ try {
 
   assert.deepEqual(by('MLA2001').comp, { 888001: { precio: 175000, lista: 199000, itemId: 'MLA9001' }, 888002: { precio: 179000, lista: null, itemId: 'MLA9102' } });
   assert.deepEqual(by('MLA2003').comp, { 888001: { precio: 41500, lista: null, itemId: 'MLA9002' }, 888002: { no: true } });
-  assert.equal(by('MLA2004').comp, null);
+  assert.deepEqual(by('MLA2004').comp, { 888001: { no: true, via: 'busqueda' }, 888002: { no: true, via: 'busqueda' } });
   assert.equal(by('MLA2011:81').comp[888001].precio, 62000);
   pass('precio de cada competidor en el catálogo del modelo (el más bajo si tiene varias, con promo), "no compite" y sin catálogo');
+
+  // Competidor por nombre (búsqueda por nickname) con un modelo fuera del catálogo
+  r = await post('/api/competitors', { links: ['planeta zenok', 'RelojesYa'] });
+  assert.equal(r.status, 200, JSON.stringify(r.j));
+  assert.deepEqual(r.j.competidores, [{ id: 888004, nick: 'PLANETA_ZENOK' }, { id: 888001, nick: 'RELOJESYA' }]);
+  d = await sync(dec);
+  assert.deepEqual(by('MLA2004').comp[888004], { precio: 71000, lista: 79000, itemId: 'MLA9301', via: 'busqueda' });
+  assert.equal(by('MLA2003').comp[888004].precio, 40900);
+  r = await post('/api/competitors', { links: ['vendedor inexistente'] });
+  assert.equal(r.status, 400); assert.match(r.j.error, /Detalle de lo que respondió Mercado Libre/);
+  await post('/api/competitors', { links: ['MLA9001', 'MLA9101'] });
+  pass('competidor por nombre de vendedor y su precio en un modelo publicado fuera del catálogo; si no lo encuentra, explica qué respondió ML');
 
   // 5. Actualizar el otro ingreso suma, no borra
   d = await sync(SYS.filter((x) => x.fecha === '2026-11-20').map((x) => x.sku));
