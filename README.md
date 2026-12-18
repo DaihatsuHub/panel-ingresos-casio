@@ -2,7 +2,7 @@
 
 Panel web para cargar en Mercado Libre el stock y el precio de los relojes que entraron.
 
-1. Cargás el archivo de tu sistema (Excel o CSV). Tiene que tener SKU, fecha del último ingreso, stock total, cantidad del último ingreso y costo en dólares.
+1. Subís el Excel tal como lo baja el sistema. El panel toma solo estas columnas: **CODIGO** (SKU), **STOCK** (stock total), **DFEC** (fecha del último ingreso), **DING** (lo que entró) y **COSTO2** (costo en USD). Si algún día cambian los títulos, el panel pregunta qué columna es cada dato.
 2. Elegís la fecha de un ingreso y aparecen los modelos de ese ingreso.
 3. **Actualizar desde Mercado Libre** trae, para esos modelos, el stock de cada publicación, el precio final (con la promoción vigente), la comisión por venta, la comisión por cuotas y el envío.
 4. Desde la tabla se carga el **stock nuevo** de cada publicación y se **aplica un precio** entrando a una promoción permitida.
@@ -55,10 +55,13 @@ En *Deployments*, abrí el último y elegí **Redeploy**, para que tome las vari
 3. Elegí la fecha y tocá **Actualizar N modelos desde Mercado Libre**.
 4. Antes de confiar en todo, compará 2 o 3 modelos contra Mercado Libre: stock, precio final, comisiones y envío.
 
+## Publicaciones sincronizadas (catálogo)
+
+Si un modelo tiene varias publicaciones con exactamente los mismos datos (precio, promoción, cuotas, stock y estado), el panel muestra una sola fila. Casi siempre son la publicación tradicional y la de catálogo, sincronizadas. Debajo del SKU se ve "sincronizada con MLA…". El stock nuevo se envía a las dos: si Mercado Libre ya la había actualizado, la segunda no cambia nada. Si después de una actualización los datos difieren (por ejemplo, otro precio), vuelven a aparecer por separado.
+
 ## Cómo se usa el stock nuevo
 
-- Escribí el número en la columna **Stock nuevo**, o tocá la sugerencia "ML + entró".
-- Los botones de arriba completan todas las filas visibles: con el stock de la publicación más lo que entró, o con el stock total del sistema.
+- Escribí el número en la columna **Stock nuevo**. El botón de arriba completa todas las filas visibles con el stock total del sistema.
 - **Enviar** manda una fila. **Enviar N cambios de stock** manda todas. Siempre se muestra un resumen para confirmar antes.
 - Antes de cada cambio, el panel verifica que el stock en Mercado Libre siga siendo el que se veía. Si hubo una venta en el medio, ese cambio no se hace y se avisa.
 - Con stock 0, Mercado Libre pausa la publicación. Una publicación pausada puede no reactivarse sola al recibir stock.

@@ -95,7 +95,8 @@ try {
   const dec = SYS.filter((x) => x.fecha === '2026-12-15').map((x) => x.sku);
   d = await sync(dec);
   const by = (k) => d.rows.find((x) => x.key === k);
-  assert.deepEqual(d.rows.map((x) => x.key).sort(), ['MLA2001', 'MLA2002', 'MLA2003', 'MLA2004', 'MLA2007:71'].sort());
+  assert.deepEqual(d.rows.map((x) => x.key).sort(), ['MLA2001', 'MLA2002', 'MLA2003', 'MLA2004', 'MLA2007:71', 'MLA2010'].sort());
+  assert.equal(d.rows.find((x) => x.key === 'MLA2010').catalogo, true);
   assert.ok(dec.every((s) => d.skuAt[s.toUpperCase()]));
   assert.ok(!d.skuAt['LA670WA-1']);
   pass('trae solo las publicaciones de los 4 modelos del ingreso elegido (incluye SKU en atributo y en variación)');
@@ -112,11 +113,11 @@ try {
 
   // 5. Actualizar el otro ingreso suma, no borra
   d = await sync(SYS.filter((x) => x.fecha === '2026-11-20').map((x) => x.sku));
-  assert.equal(d.rows.length, 7);
+  assert.equal(d.rows.length, 8);
   assert.ok(d.rows.find((x) => x.key === 'MLA2005').pctCuotas === 0.045);
   assert.ok(d.skuAt['DW-5600E-1'] && !d.rows.some((x) => x.sku === 'DW-5600E-1'));
   d = await sync(['GA-2100-1A']);
-  assert.equal(d.rows.length, 7);
+  assert.equal(d.rows.length, 8);
   pass('actualizar otra fecha agrega sus modelos sin perder los anteriores ni duplicar; un SKU sin publicación queda registrado como consultado');
 
   const stats = await (await fetch('http://localhost:4010/__stats')).json();
@@ -134,10 +135,14 @@ try {
   r = await post('/api/update-stock', { itemId: 'MLA2001', mode: 'apply', quantity: 20, confirm: true, expected: 4 });
   assert.equal(r.j.ok, false); assert.equal(r.j.anterior, 14);
   assert.equal((await mockItem('MLA2001')).available_quantity, 14);
+  r = await post('/api/update-stock', { itemId: 'MLA2003', mode: 'apply', quantity: 42, confirm: true, expected: 12 });
+  assert.equal(r.j.ok, true); assert.equal((await mockItem('MLA2010')).available_quantity, 42);
+  r = await post('/api/update-stock', { itemId: 'MLA2010', mode: 'apply', quantity: 42, confirm: true, expected: 12 });
+  assert.equal(r.j.ok, true); assert.equal(r.j.sinCambio, true);
   r = await post('/api/update-stock', { itemId: 'MLA2007', variationId: '71', mode: 'apply', quantity: 9, confirm: true });
   assert.equal(r.j.nuevo, 9);
   assert.equal((await mockItem('MLA2007')).variations[0].available_quantity, 9);
-  pass('cambio de stock: no pisa si el stock de ML cambió mientras tanto; pide confirmación, valida el número y actualiza publicación y variación');
+  pass('cambio de stock: la de catálogo sincronizada no da error; no pisa si el stock de ML cambió mientras tanto; pide confirmación, valida el número y actualiza publicación y variación');
 
   // 7. Precio en promoción
   r = await post('/api/apply-price', { itemId: 'MLA2001', price: 159000, mode: 'preview' });

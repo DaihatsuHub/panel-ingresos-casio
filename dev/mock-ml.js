@@ -25,7 +25,10 @@ export const items = [
     ],
   }),
   P('MLA2008', 'AE-1200WH-1A', 'Reloj Casio AE-1200WH-1A World Time', 64900, 8),
+  P('MLA2010', 'F-91W-1', 'Reloj Casio F-91W Clásico', 39900, 12, { catalog_listing: true, item_relations: [{ id: 'MLA2003', variation_id: null, stock_relation: 1 }] }),
 ];
+// Catálogo sincronizado: el stock de MLA2003 y MLA2010 es el mismo.
+const twinOf = { MLA2003: 'MLA2010', MLA2010: 'MLA2003' };
 for (const it of items) if (it.variations) it.available_quantity = it.variations.reduce((a, v) => a + v.available_quantity, 0);
 
 // Promociones por publicación. regular = precio de lista; la promo vigente más baja define el precio final.
@@ -117,7 +120,10 @@ const server = http.createServer(async (req, res) => {
       if (Array.isArray(b.variations)) {
         for (const v of b.variations) { const vv = it.variations?.find((x) => x.id === v.id); if (!vv) return json(res, 400, { message: 'variation not found' }); vv.available_quantity = v.available_quantity; }
         it.available_quantity = it.variations.reduce((a, v) => a + v.available_quantity, 0);
-      } else if (b.available_quantity !== undefined) it.available_quantity = b.available_quantity;
+      } else if (b.available_quantity !== undefined) {
+        it.available_quantity = b.available_quantity;
+        const tw = items.find((x) => x.id === twinOf[it.id]); if (tw) tw.available_quantity = b.available_quantity;
+      }
       if (it.available_quantity === 0 && it.status === 'active') it.status = 'paused';
       return json(res, 200, it);
     }

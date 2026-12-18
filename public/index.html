@@ -75,13 +75,14 @@ h1 { font-family: var(--font-display); font-weight: 600; font-size: 28px; line-h
 .stockbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 13px; }
 .stockbar b { font-weight: 600; margin-right: 2px; }
 
-.tablewrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.tablewrap { overflow: auto; max-height: calc(100vh - 24px); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overscroll-behavior: contain; }
 table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 1640px; }
 th, td { padding: 8px 9px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: middle; white-space: nowrap; }
-th { padding-block: 8px; vertical-align: bottom; background: var(--surface); }
+th { padding-block: 8px; vertical-align: bottom; background: var(--surface); position: sticky; top: 0; z-index: 2; box-shadow: inset 0 -1px 0 var(--line); }
 tbody tr:last-child td { border-bottom: 0; }
 tbody tr:hover td { background: var(--soft); }
 th:first-child, td:first-child { position: sticky; left: 0; text-align: left; background: var(--surface); z-index: 1; box-shadow: 1px 0 0 var(--line); }
+th:first-child { z-index: 3; box-shadow: 1px 0 0 var(--line), inset 0 -1px 0 var(--line); }
 tbody tr:hover td:first-child { background: var(--soft); }
 th.l, td.l { text-align: left; }
 th.sep, td.sep { border-left: 1px solid var(--line); }
@@ -106,8 +107,6 @@ input.cell::placeholder { color: var(--muted); opacity: .7; }
 input.cell::-webkit-outer-spin-button, input.cell::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .mini { font: 600 11px var(--font-body); color: var(--accent); background: transparent; border: 1px solid var(--accent); border-radius: 5px; padding: 2px 8px; margin-left: 6px; cursor: pointer; }
 .mini:hover { background: var(--accent); color: var(--bg); }
-.sug { all: unset; cursor: pointer; color: var(--accent); font-size: 11px; display: block; text-align: right; }
-.sug:hover { text-decoration: underline; }
 .pill { display: inline-block; font-size: 11.5px; font-weight: 600; border-radius: 4px; padding: 1px 7px; }
 .pill.good { color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); }
 .pill.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); }
@@ -192,7 +191,7 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
     </div>
     <p class="msg" id="importMsg" role="status" aria-live="polite"></p>
     <p class="hint" id="sysInfo"></p>
-    <p class="hint">El archivo puede ser Excel o CSV, con una fila por modelo: SKU, fecha del último ingreso, stock total, cantidad que entró en el último ingreso y costo en dólares (nombre opcional). Al cargarlo elegís qué columna es cada dato. Reemplaza al anterior y lo ve todo el que entra al panel.</p>
+    <p class="hint">Subí el Excel tal como lo baja el sistema: se toman CODIGO (SKU), STOCK (stock total), DFEC (fecha del último ingreso), DING (lo que entró) y COSTO2 (costo en dólares). Reemplaza al anterior y lo ve todo el que entra al panel.</p>
   </section>
 
   <section class="settings" aria-label="Reglas de cálculo">
@@ -238,7 +237,6 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
   </div>
   <div class="stockbar" id="stockbar">
     <b>Stock nuevo:</b>
-    <button type="button" class="btn" id="fillSum" title="En cada publicación visible: stock que tiene hoy en Mercado Libre + lo que entró en el último ingreso">Completar con stock ML + lo que entró</button>
     <button type="button" class="btn" id="fillSys" title="En cada publicación visible: el stock total de tu sistema">Completar con stock total del sistema</button>
     <button type="button" class="btn" id="fillClear">Vaciar</button>
     <button type="button" class="btn primary" id="sendStock" disabled>Enviar cambios de stock</button>
@@ -254,7 +252,7 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
   <div class="foot">
     <p id="count"></p>
     <p><b>Sistema</b>: sale del archivo que cargás. <b>ML</b>: sale de Mercado Libre (con “Actualizar”). <b>Calculado</b>: lo resuelve el panel. <b>Vos</b>: lo escribís en la tabla.</p>
-    <p>Stock nuevo: escribilo en la fila (o completalo con los botones de arriba) y tocá “Enviar”. Antes de cambiar nada se muestra el resumen para confirmar. Si en Mercado Libre el stock cambió desde la última actualización (por ejemplo, por una venta), ese modelo no se modifica y se avisa.</p>
+    <p>Stock nuevo: escribilo en la fila (o completalo con el stock total del sistema con el botón de arriba) y tocá “Enviar”. Antes de cambiar nada se muestra el resumen para confirmar. Si en Mercado Libre el stock cambió desde la última actualización (por ejemplo, por una venta), ese modelo no se modifica y se avisa.</p>
     <p>Margen: al precio de venta final (con la promoción vigente) se le resta el IVA, los ingresos brutos, la comisión por venta, la comisión por cuotas y el envío. Ese resultado se divide por el costo en pesos (USD × tipo de cambio) y se resta 1. Si queda $ 135 y el reloj costó $ 100, el margen es 35%. Las comisiones se muestran sin IVA (16% pasa a 13,22%).</p>
     <p>Precio de simulación: escribí un precio y se recalcula el margen con las comisiones y el envío de esa publicación. Con “Aplicar” elegís en qué promoción permitida ponerlo. Los precios que escribas quedan guardados en este navegador.</p>
   </div>
@@ -355,11 +353,32 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
     var out = [];
     sysList().filter(inDate).forEach(function (s) {
       var k = K(s.sku), sysPart = { fecha: s.fecha, stock: s.stock, ingreso: s.ingreso, costo: s.costo, sysNombre: s.nombre };
-      var pubs = bySku[k] || [];
+      var pubs = mergeSame(bySku[k] || []);
       if (pubs.length) pubs.forEach(function (p) { out.push(Object.assign({}, p, sysPart, { sku: s.sku, pub: true })); });
       else out.push(Object.assign({ key: 'sys:' + k, sku: s.sku, nombre: s.nombre, estado: state.skuAt[k] ? 'sin publicar' : 'sin consultar', pub: false, precio: null, pctVenta: null, stockMl: null }, sysPart));
     });
     return out;
+  }
+
+  // Publicaciones del mismo SKU con los mismos datos (precio, promo, cuotas, stock y estado) son casi siempre
+  // la tradicional y la de catálogo sincronizadas: se muestran en una sola fila. El stock se envía a todas.
+  function mergeSame(pubs) {
+    var groups = [];
+    pubs.forEach(function (p) {
+      var sig = [p.precio, p.precioLista || '', p.cuotas, p.pctCuotas, p.stockMl, p.estado].join('|');
+      var g = groups.filter(function (x) { return x.sig === sig; })[0];
+      if (g) g.items.push(p); else groups.push({ sig: sig, items: [p] });
+    });
+    return groups.map(function (g) {
+      var it = g.items.slice().sort(function (a, b) { return (a.catalogo ? 1 : 0) - (b.catalogo ? 1 : 0) || String(a.key).localeCompare(String(b.key)); });
+      return Object.assign({}, it[0], { twins: it.slice(1).map(function (x) { return { key: x.key, itemId: x.itemId, url: x.url, catalogo: x.catalogo }; }) });
+    });
+  }
+  function pubLink(r) { return r.url && /^https:\/\//.test(r.url) ? '<a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.itemId) + '</a>' : esc(r.itemId); }
+  function idLine(r) {
+    if (!r.itemId) return '';
+    var t = (r.twins || []).map(function (x) { return pubLink(x) + (x.catalogo ? ' (catálogo)' : ''); });
+    return '<span class="s2">' + pubLink(r) + (r.catalogo ? ' (catálogo)' : '') + (t.length ? ' · sincronizada con ' + t.join(', ') : '') + '</span>';
   }
 
   // Las comisiones de Mercado Libre incluyen IVA: se costean sin IVA (16% -> 13,22%).
@@ -390,7 +409,6 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
   function mgClass(x) { return x == null ? '' : x < 0 ? 'mg-bad' : (x < state.set.min / 100 ? 'mg-warn' : 'mg-good'); }
   function canStock(r) { return r.pub && r.stockMl != null && /^MLA\d+$/.test(String(r.itemId || '')) && (mode === 'live' || mode === 'demo'); }
   function canApply(r, hip) { return mode === 'live' && r.pub && /^MLA\d+$/.test(String(r.itemId || '')) && hip > 0 && Math.round(hip) !== Math.round(r.precio); }
-  function suggested(r) { return r.stockMl == null || r.ingreso == null ? null : r.stockMl + r.ingreso; }
 
   /* ---------- Tabla ---------- */
   var FILTERS = [
@@ -516,17 +534,16 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
   }
   function nstCell(c) {
     var r = c.r; if (!canStock(r)) return NA;
-    var v = c.nst, dirty = v != null && v !== r.stockMl, sug = suggested(r);
+    var v = c.nst, dirty = v != null && v !== r.stockMl;
     return '<input class="cell st' + (dirty ? ' dirty' : '') + '" type="number" inputmode="numeric" min="0" step="1" data-nst="' + esc(r.key) + '" value="' + (v != null ? v : '') + '" placeholder="' + nn(r.stockMl).replace(/<[^>]+>/g, '') + '" aria-label="Stock nuevo de ' + esc(r.sku) + ' en ' + esc(r.itemId) + '">' +
-      '<button type="button" class="mini" data-send="' + esc(r.key) + '"' + (dirty ? '' : ' hidden') + '>Enviar</button>' +
-      (sug != null ? '<button type="button" class="sug" data-sug="' + esc(r.key) + '" title="Stock de la publicación + lo que entró">ML + entró = ' + num.format(sug) + '</button>' : '');
+      '<button type="button" class="mini" data-send="' + esc(r.key) + '"' + (dirty ? '' : ' hidden') + '>Enviar</button>';
   }
   function mhipHtml(r, mh, hip) {
     if (mh == null) return NA;
     return pc(mh) + (canApply(r, hip) ? '<button type="button" class="mini" data-apply="' + esc(r.key) + '" title="Elegir en qué promoción aplicar este precio">Aplicar</button>' : '');
   }
   function modelCell(r) {
-    var link = r.itemId ? '<span class="s2">' + (r.url && /^https:\/\//.test(r.url) ? '<a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.itemId) + '</a>' : esc(r.itemId)) + '</span>' : '';
+    var link = idLine(r);
     var nombre = r.sysNombre || r.nombre;
     return '<div class="sku">' + esc(r.sku) + '</div><div class="nm" title="' + esc(nombre) + '">' + esc(nombre) + '</div>' + link;
   }
@@ -547,7 +564,7 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
   }
   function rowHtml(c, sub) {
     var r = c.r;
-    if (sub) return '<tr class="opt"><td class="l"><div class="optname">' + esc(optLabel(r)) + '</div><span class="s2">' + (r.url && /^https:\/\//.test(r.url) ? '<a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.itemId) + '</a>' : esc(r.itemId)) + '</span></td><td></td><td></td><td></td>' + mlCells(c) + '</tr>';
+    if (sub) return '<tr class="opt"><td class="l"><div class="optname">' + esc(optLabel(r)) + '</div>' + idLine(r) + '</td><td></td><td></td><td></td>' + mlCells(c) + '</tr>';
     return '<tr><td class="l">' + modelCell(r) + '</td>' + sysCells(r) + mlCells(c) + '</tr>';
   }
   function isOpen(k) { return state.open[k] !== undefined ? state.open[k] : true; }
@@ -672,14 +689,12 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
   $('tbody').addEventListener('click', function (e) {
     var t;
     if ((t = e.target.closest('[data-toggle]'))) { var k = t.getAttribute('data-toggle'); state.open[k] = !isOpen(k); render(); }
-    else if ((t = e.target.closest('[data-sug]'))) { var key = t.getAttribute('data-sug'), c = cache[key]; if (c) { state.nst[key] = suggested(c.r); saveLocal(); render(); } }
     else if ((t = e.target.closest('[data-send]'))) sendStock([t.getAttribute('data-send')]);
     else if ((t = e.target.closest('[data-apply]'))) startApply(t.getAttribute('data-apply'));
   });
   function shownKeys() {
     return Array.prototype.map.call(document.querySelectorAll('#tbody [data-nst]'), function (el) { return el.getAttribute('data-nst'); });
   }
-  $('fillSum').addEventListener('click', function () { shownKeys().forEach(function (k) { var s = suggested(cache[k].r); if (s != null) state.nst[k] = s; }); saveLocal(); render(); });
   $('fillSys').addEventListener('click', function () { shownKeys().forEach(function (k) { var s = cache[k].r.stock; if (s != null) state.nst[k] = s; }); saveLocal(); render(); });
   $('fillClear').addEventListener('click', function () { shownKeys().forEach(function (k) { delete state.nst[k]; }); saveLocal(); render(); });
   $('sendStock').addEventListener('click', function () {
@@ -696,7 +711,7 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
   async function postJson(url, body) {
     var r = await fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     var j = await r.json().catch(function () { return {}; });
-    if (!r.ok && !j.error) j.error = 'Error ' + r.status;
+    if (!r.ok && !j.error) j.error = r.status === 413 ? 'El archivo es demasiado grande para subirlo de una vez. Probá filtrar en el Excel solo los relojes Casio.' : 'Error ' + r.status;
     return j;
   }
   function sendStock(keys) {
@@ -709,7 +724,7 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
     dlg('Enviar stock a Mercado Libre',
       '<p>Se va a cambiar el stock de <b>' + list.length + '</b> publicaci' + (list.length > 1 ? 'ones' : 'ón') + ':</p>' +
       '<div class="scroll"><table><tr><th>Modelo</th><th>Publicación</th><th style="text-align:right">Stock ahora</th><th style="text-align:right">Stock nuevo</th></tr>' +
-      list.map(function (c) { return '<tr><td>' + esc(c.r.sku) + '</td><td>' + esc(c.r.itemId) + (c.r.key.indexOf(':') > -1 ? ' (variación)' : '') + '</td><td style="text-align:right">' + nn(c.r.stockMl) + '</td><td style="text-align:right"><b>' + num.format(c.nst) + '</b></td></tr>'; }).join('') + '</table></div>' +
+      list.map(function (c) { return '<tr><td>' + esc(c.r.sku) + '</td><td>' + esc(c.r.itemId) + (c.r.key.indexOf(':') > -1 ? ' (variación)' : '') + ((c.r.twins || []).length ? ' y ' + c.r.twins.map(function (x) { return esc(x.itemId); }).join(', ') : '') + '</td><td style="text-align:right">' + nn(c.r.stockMl) + '</td><td style="text-align:right"><b>' + num.format(c.nst) + '</b></td></tr>'; }).join('') + '</table></div>' +
       (zero ? '<p class="warn">Con stock 0 Mercado Libre pausa la publicación.</p>' : '') +
       (paused ? '<p class="warn">' + (paused > 1 ? paused + ' de estas publicaciones están pausadas: con stock nuevo pueden no reactivarse solas.' : 'Una de estas publicaciones está pausada: con stock nuevo puede no reactivarse sola.') + '</p>' : '') +
       '<p class="warn">Antes de cada cambio se verifica que el stock en Mercado Libre siga siendo el de “Stock ahora”. Si no coincide, ese no se toca.</p>' +
@@ -730,15 +745,20 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
     }
     draw(false);
     for (var i = 0; i < job.list.length; i++) {
-      var c = job.list[i], r = c.r, vid = r.key.indexOf(':') > -1 ? r.key.split(':')[1] : '', j;
-      try { j = await postJson('/api/update-stock', { itemId: r.itemId, variationId: vid, mode: 'apply', quantity: c.nst, confirm: true, expected: r.stockMl }); }
-      catch (e) { j = { ok: false, motivo: 'No se pudo conectar con el panel. Revisá la publicación en Mercado Libre antes de reintentar.' }; }
+      var c = job.list[i], r = c.r, targets = [{ key: r.key, itemId: r.itemId }].concat(r.twins || []), j = null;
+      for (var t = 0; t < targets.length; t++) {
+        var tg = targets[t], vid = tg.key.indexOf(':') > -1 ? tg.key.split(':')[1] : '', jt;
+        try { jt = await postJson('/api/update-stock', { itemId: tg.itemId, variationId: vid, mode: 'apply', quantity: c.nst, confirm: true, expected: r.stockMl }); }
+        catch (e) { jt = { ok: false, motivo: 'No se pudo conectar con el panel. Revisá la publicación en Mercado Libre antes de reintentar.' }; }
+        if (t > 0 && !jt.ok) jt.motivo = tg.itemId + ': ' + (jt.motivo || jt.error || 'no se pudo cambiar.');
+        var row = state.ml.filter(function (x) { return x.key === tg.key; })[0];
+        if (row && jt.ok) { row.stockMl = jt.nuevo; if (jt.estado) row.estado = jt.estado === 'paused' ? 'pausada' : jt.estado === 'active' ? 'activa' : row.estado; }
+        else if (row && jt.cambio && typeof jt.anterior === 'number') row.stockMl = jt.anterior;
+        if (!j || (j.ok && !jt.ok)) j = jt;
+        if (t === 0 && !jt.ok) break;
+      }
+      if (j.ok) delete state.nst[r.key];
       res[i] = j;
-      var row = state.ml.filter(function (x) { return x.key === r.key; })[0];
-      if (row && j.ok) {
-        row.stockMl = j.nuevo; delete state.nst[r.key];
-        if (j.estado) row.estado = j.estado === 'paused' ? 'pausada' : j.estado === 'active' ? 'activa' : row.estado;
-      } else if (row && j.cambio && typeof j.anterior === 'number') row.stockMl = j.anterior;
       draw(false);
     }
     saveLocal(); job.running = false; draw(true); render();
@@ -842,6 +862,7 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
   // Fechas: número de Excel, dd/mm/aaaa, dd-mm-aa, aaaa-mm-dd (con o sin hora). Siempre día primero.
   function parseDate(v) {
     if (v == null || v === '') return null;
+    if (typeof v === 'number' && v >= 19000101 && v <= 21001231) return parseDate(String(v));
     if (typeof v === 'number') {
       if (v < 20000 || v > 80000) return null;
       var t = new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 864e5);
@@ -851,6 +872,8 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
     if ((x = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/))) return ymd(+x[1], +x[2], +x[3]);
     if ((x = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/))) return ymd(+x[3], +x[2], +x[1]);
     if (/^\d{5}(\.\d+)?$/.test(s)) return parseDate(Number(s));
+    if ((x = s.match(/^(19|20)(\d{2})(\d{2})(\d{2})$/))) return ymd(+(x[1] + x[2]), +x[3], +x[4]);
+    if ((x = s.match(/^(\d{2})(\d{2})(\d{4})$/))) return ymd(+x[3], +x[2], +x[1]);
     return null;
   }
 
@@ -863,6 +886,18 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
     { id: 'nombre', t: 'Nombre (opcional)', req: false, re: [/nombre|descripcion|detalle|producto|titulo/] }
   ];
   var pending = null;
+  // Columnas del Excel que baja el sistema. Si están, se carga directo sin preguntar.
+  var PRESET = { sku: 'CODIGO', stock: 'STOCK', fecha: 'DFEC', ingreso: 'DING', costo: 'COSTO2' };
+  function presetMap(table) {
+    for (var i = 0; i < Math.min(20, table.length); i++) {
+      var h = table[i].map(function (x) { return norm(x).toUpperCase(); }), map = { nombre: -1 }, ok = true;
+      Object.keys(PRESET).forEach(function (k) { map[k] = h.indexOf(PRESET[k]); if (map[k] < 0) ok = false; });
+      if (!ok) continue;
+      for (var j = 0; j < h.length; j++) if (/^(DESCRIPCION|DESCRIP|DESCRI|DETALLE|NOMBRE|DESC)\b/.test(h[j])) { map.nombre = j; break; }
+      return { hi: i, map: map };
+    }
+    return null;
+  }
   function guessMap(head) {
     var used = {}, map = {};
     FIELDS.forEach(function (f) {
@@ -918,8 +953,16 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
     Array.prototype.forEach.call(document.querySelectorAll('[data-map]'), function (s) { map[s.getAttribute('data-map')] = Number(s.value); });
     var miss = FIELDS.filter(function (f) { return f.req && map[f.id] < 0; });
     if (miss.length) { $('mapErr').textContent = 'Falta elegir: ' + miss.map(function (f) { return f.t; }).join(', ') + '.'; return; }
+    var b = buildSys(pending.table, pending.hi, map);
+    if (!b.rows.length) { $('mapErr').textContent = 'No quedó ninguna fila con SKU.'; return; }
+    if (b.badDates > b.rows.length / 2) { $('mapErr').textContent = 'No pude leer la fecha en ' + b.badDates + ' filas. ¿Elegiste bien la columna de fecha?'; return; }
+    saved.maps = saved.maps || {}; saved.maps[pending.sig] = map; saveLocal();
+    var p = pending; pending = null;
+    await saveSys(b, p.fileName);
+  }
+  function buildSys(table, hi, map) {
     var by = {}, skipped = 0, badDates = 0, badNums = 0;
-    pending.table.slice(pending.hi + 1).forEach(function (row) {
+    table.slice(hi + 1).forEach(function (row) {
       var sku = String(row[map.sku] == null ? '' : row[map.sku]).trim();
       if (!sku) { skipped++; return; }
       var fecha = parseDate(row[map.fecha]);
@@ -938,11 +981,10 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
         if (!prev.nombre) prev.nombre = rec.nombre;
       }
     });
-    var rows = Object.keys(by).map(function (k) { return by[k]; });
-    if (!rows.length) { $('mapErr').textContent = 'No quedó ninguna fila con SKU.'; return; }
-    if (badDates > rows.length / 2) { $('mapErr').textContent = 'No pude leer la fecha en ' + badDates + ' filas. ¿Elegiste bien la columna de fecha?'; return; }
-    saved.maps = saved.maps || {}; saved.maps[pending.sig] = map; saveLocal();
-    var p = pending; pending = null;
+    return { rows: Object.keys(by).map(function (k) { return by[k]; }), skipped: skipped, badDates: badDates, badNums: badNums };
+  }
+  async function saveSys(b, fileName) {
+    var rows = b.rows, skipped = b.skipped, badDates = b.badDates, badNums = b.badNums, p = { fileName: fileName };
     var note = (skipped ? ', ' + skipped + ' filas sin SKU omitidas' : '') + (badDates ? ', ' + badDates + ' con fecha ilegible (quedan como “Sin fecha”)' : '') + (badNums ? ', ' + badNums + ' con algún número ilegible' : '');
     if (mode !== 'live') {
       state.sys = {}; rows.forEach(function (r) { state.sys[K(r.sku)] = r; });
@@ -985,6 +1027,12 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
         table = csvTable(t);
       }
       msg('importMsg', '', false);
+      var pre = presetMap(table);
+      if (pre) {
+        var b = buildSys(table, pre.hi, pre.map);
+        if (b.rows.length && b.badDates <= b.rows.length / 2) { await saveSys(b, f.name); return; }
+        msg('importMsg', 'Encontré las columnas CODIGO, STOCK, DFEC, DING y COSTO2, pero no pude leer las fechas de DFEC. Revisá las columnas.', true);
+      }
       openMapping(table, f.name);
     } catch (err) { msg('importMsg', err.message || 'No pude leer el archivo.', true); }
   });
