@@ -57,7 +57,7 @@ En *Deployments*, abrí el último y elegí **Redeploy**, para que tome las vari
 
 ## Competencia
 
-En **Competencia de referencia** se pegan los links de una publicación de cada competidor (hasta 2). Al actualizar, el panel lee la página de catálogo de cada modelo y muestra a cuánto lo vende cada uno: el precio final, con su promoción. Si tiene varias publicaciones, toma la más barata.
+En **Competencia de referencia** se escribe el nombre de vendedor de cada competidor (hasta 2), o el link de una publicación suya de un modelo que vos también vendas. Como Mercado Libre no deja leer publicaciones de otros vendedores, el panel los busca en las páginas de catálogo de tus modelos ya actualizados. Al actualizar, el panel lee la página de catálogo de cada modelo y muestra a cuánto lo vende cada uno: el precio final, con su promoción. Si tiene varias publicaciones, toma la más barata.
 
 Limitación: Mercado Libre ya no permite buscar publicaciones de otros vendedores por la API. Solo se ven los modelos que el competidor tiene **compitiendo en el catálogo**. "no compite" quiere decir que no está en el catálogo de ese modelo, aunque puede tenerlo publicado fuera. "sin catálogo" quiere decir que tu publicación no está asociada a un producto de catálogo.
 

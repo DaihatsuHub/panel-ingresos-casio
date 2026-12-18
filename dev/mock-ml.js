@@ -136,7 +136,7 @@ const server = http.createServer(async (req, res) => {
   if ((m = p.match(/^\/items\/(MLA\d+)$/))) {
     const it = items.find((x) => x.id === m[1]);
     const ot = others.find((x) => x.id === m[1]);
-    if (!it && ot && req.method === 'GET') return json(res, 200, { id: ot.id, seller_id: ot.seller_id, price: ot.price, status: 'active' });
+    if (!it && ot) return json(res, 403, { message: 'Access to the requested resource is forbidden' }); // como el real
     if (!it) return json(res, 404, { message: 'not found' });
     if (req.method === 'GET' && u.searchParams.get('include_attributes') !== 'all' && it.variations) {
       return json(res, 200, { ...it, variations: it.variations.map(({ attributes, ...v }) => v) }); // como ML: sin atributos de variación

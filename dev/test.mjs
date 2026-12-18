@@ -91,25 +91,10 @@ try {
   assert.equal(d.connected, true);
   pass('conexión con Mercado Libre (OAuth con PKCE)');
 
-  // 3b. Competidores
-  assert.equal((await post('/api/competitors', { links: ['https://www.mercadolibre.com.ar/reloj-casio/p/MLA19001'] })).status, 400);
-  assert.equal((await post('/api/competitors', { links: ['MLA2001'] })).status, 400); // es mía
-  assert.equal((await post('/api/competitors', { links: ['cualquier cosa'] })).status, 400);
-  r = await post('/api/competitors', { links: ['https://articulo.mercadolibre.com.ar/MLA-9001-reloj-casio-g-shock-_JM#position=3', '888002'] });
-  assert.equal(r.status, 200, JSON.stringify(r.j));
-  assert.deepEqual(r.j.competidores, [{ id: 888001, nick: 'RELOJESYA' }, { id: 888002, nick: 'TIEMPO_SHOP' }]);
-  r = await post('/api/competitors', { links: ['https://www.mercadolibre.com.ar/reloj/p/MLA19001?pdp_filters=item_id:MLA9101', ''] });
-  assert.deepEqual(r.j.competidores, [{ id: 888002, nick: 'TIEMPO_SHOP' }]);
-  await post('/api/competitors', { links: ['MLA9001', 'MLA9101'] });
-  d = await (await call('/api/data')).json();
-  assert.equal(d.competidores.length, 2);
-  pass('competidores: se guardan desde el link de una publicación o el número de vendedor; rechaza links de producto y publicaciones propias');
-
   // 4. Actualizar solo los modelos del ingreso del 15/12
   await new Promise((r2) => setTimeout(r2, 50));
   const dec = SYS.filter((x) => x.fecha === '2026-12-15').map((x) => x.sku);
   d = await sync(dec);
-  const by = (k) => d.rows.find((x) => x.key === k);
   assert.deepEqual(d.rows.map((x) => x.key).sort(), ['MLA2001', 'MLA2002', 'MLA2003', 'MLA2004', 'MLA2007:71', 'MLA2010', 'MLA2011:81'].sort());
   assert.equal(d.rows.find((x) => x.key === 'MLA2011:81').stockMl, 3);
   assert.equal(d.rows.find((x) => x.key === 'MLA2010').catalogo, true);
@@ -117,6 +102,7 @@ try {
   assert.ok(!d.skuAt['LA670WA-1']);
   pass('trae solo las publicaciones de los 5 modelos del ingreso elegido (incluye SKU en atributo y en variación de colores, con el SKU solo en el atributo de la variación)');
 
+  let by = (k) => d.rows.find((x) => x.key === k);
   const ga = by('MLA2001');
   assert.equal(ga.precio, 169000); assert.equal(ga.precioLista, 189000); assert.equal(ga.promo, true);
   assert.equal(ga.pctVenta, 0.14); assert.equal(ga.pctCuotas, 0); assert.equal(ga.stockMl, 4);
@@ -126,6 +112,21 @@ try {
   assert.equal(by('MLA2004').estado, 'pausada'); assert.ok(by('MLA2004').envio >= 6900);
   assert.equal(by('MLA2003').fijo, 0); assert.equal(by('MLA2007:71').stockMl, 5);
   pass('precio final con promo, comisión por venta y por cuotas, envío, stock y estado correctos');
+
+  // Competidores (necesitan modelos ya actualizados: se buscan en sus páginas de catálogo)
+  r = await post('/api/competitors', { links: ['cualquier'] });
+  assert.equal(r.status, 400); assert.match(r.j.error, /No encontré/);
+  assert.equal((await post('/api/competitors', { links: ['MLA9999'] })).status, 400);
+  r = await post('/api/competitors', { links: ['https://articulo.mercadolibre.com.ar/MLA-9001-reloj-casio-g-shock-_JM#position=3', 'tiempo shop'] });
+  assert.equal(r.status, 200, JSON.stringify(r.j));
+  assert.deepEqual(r.j.competidores, [{ id: 888001, nick: 'RELOJESYA' }, { id: 888002, nick: 'TIEMPO_SHOP' }]);
+  r = await post('/api/competitors', { links: ['https://www.mercadolibre.com.ar/reloj/p/MLA19001?pdp_filters=item_id:MLA9101', ''] });
+  assert.deepEqual(r.j.competidores, [{ id: 888002, nick: 'TIEMPO_SHOP' }]);
+  r = await post('/api/competitors', { links: ['RelojesYa', '888002'] });
+  assert.deepEqual(r.j.competidores, [{ id: 888001, nick: 'RELOJESYA' }, { id: 888002, nick: 'TIEMPO_SHOP' }]);
+  assert.equal((await (await call('/api/data')).json()).competidores.length, 2);
+  pass('competidores: se encuentran por link (aunque ML no deje leer la publicación), por nombre de vendedor o por número');
+  d = await sync(dec);
 
   assert.deepEqual(by('MLA2001').comp, { 888001: { precio: 175000, lista: 199000, itemId: 'MLA9001' }, 888002: { precio: 179000, lista: null, itemId: 'MLA9102' } });
   assert.deepEqual(by('MLA2003').comp, { 888001: { precio: 41500, lista: null, itemId: 'MLA9002' }, 888002: { no: true } });

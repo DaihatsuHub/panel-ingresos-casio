@@ -225,11 +225,11 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
       <label for="comp0" style="font-size:12px;font-weight:600">Competencia de referencia</label>
       <p class="now" id="compNow"></p>
       <div class="row2">
-        <input id="comp0" type="text" placeholder="Link de una publicación del competidor 1" aria-label="Link de una publicación del competidor 1">
-        <input id="comp1" type="text" placeholder="Link de una publicación del competidor 2" aria-label="Link de una publicación del competidor 2">
+        <input id="comp0" type="text" placeholder="Competidor 1: nombre de vendedor o link de una publicación" aria-label="Competidor 1: nombre de vendedor o link de una publicación">
+        <input id="comp1" type="text" placeholder="Competidor 2: nombre de vendedor o link de una publicación" aria-label="Competidor 2: nombre de vendedor o link de una publicación">
         <button type="button" class="btn" id="compSave">Guardar competencia</button>
       </div>
-      <small class="hint">Pegá el link de cualquier publicación de cada competidor (no el de la página del producto con varios vendedores). Sus precios se leen de la página de catálogo de cada modelo, así que solo se ven en los modelos donde compiten en catálogo. Se actualizan con “Actualizar desde Mercado Libre”.</small>
+      <small class="hint">Escribí el nombre de vendedor tal como figura en Mercado Libre, o pegá el link de una publicación suya de un modelo que vos también vendas. Mercado Libre no deja leer publicaciones de otros vendedores, así que el panel los busca en las páginas de catálogo de tus modelos ya actualizados: puede tardar hasta un minuto. Sus precios se ven en los modelos donde compiten en catálogo y se actualizan con “Actualizar desde Mercado Libre”.</small>
       <p class="msg" id="compMsg" role="status" aria-live="polite"></p>
     </div>
   </section>
@@ -667,7 +667,7 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
       msg('syncMsg', t, false);
     }
     $('compNow').innerHTML = (state.comps || []).length
-      ? 'Comparando con: ' + state.comps.map(function (c) { return '<b>' + esc(c.nick) + '</b>'; }).join(' y ') + '. Para cambiarlos, pegá los links nuevos; para quitarlos, dejá los dos vacíos y guardá.'
+      ? 'Comparando con: ' + state.comps.map(function (c) { return '<b>' + esc(c.nick) + '</b>'; }).join(' y ') + '. Para cambiarlos, escribí los nuevos; para quitarlos, dejá los dos vacíos y guardá.'
       : 'Todavía no cargaste competidores.';
     $('compSave').disabled = mode !== 'live' || !(state.conn && state.conn.connected);
     var sm = state.sysMeta;
@@ -703,8 +703,8 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
   /* ---------- Competencia ---------- */
   $('compSave').addEventListener('click', async function () {
     var links = [$('comp0').value, $('comp1').value];
-    if (!links.some(function (x) { return x.trim(); }) && !(state.comps || []).length) { msg('compMsg', 'Pegá al menos un link.', true); return; }
-    $('compSave').disabled = true; msg('compMsg', 'Buscando a los vendedores…', false);
+    if (!links.some(function (x) { return x.trim(); }) && !(state.comps || []).length) { msg('compMsg', 'Escribí al menos un nombre de vendedor o un link.', true); return; }
+    $('compSave').disabled = true; msg('compMsg', 'Buscando a los vendedores en los catálogos de tus modelos… puede tardar hasta un minuto.', false);
     var j;
     try { j = await postJson('/api/competitors', { links: links }); } catch (e) { j = { error: 'No se pudo conectar con el panel.' }; }
     $('compSave').disabled = false;
