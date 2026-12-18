@@ -36,6 +36,20 @@ export const items = [
 ];
 // Catálogo sincronizado: el stock de MLA2003 y MLA2010 es el mismo.
 const twinOf = { MLA2003: 'MLA2010', MLA2010: 'MLA2003' };
+// Productos de catálogo de algunos modelos.
+const PID = { MLA2001: 'MLA19001', MLA2002: 'MLA19001', MLA2003: 'MLA19003', MLA2010: 'MLA19003', MLA2005: 'MLA19005', MLA2006: 'MLA19006' };
+for (const it of items) if (PID[it.id]) it.catalog_product_id = PID[it.id];
+items.find((x) => x.id === 'MLA2011').variations[0].catalog_product_id = 'MLA19011';
+// Competidores: vendedores 888001 (RELOJESYA) y 888002 (TIEMPO_SHOP).
+const users = { 888001: 'RELOJESYA', 888002: 'TIEMPO_SHOP', 888003: 'OTRO_VENDEDOR', [777001]: 'MI_TIENDA' };
+const others = [
+  { id: 'MLA9001', seller_id: 888001, catalog_product_id: 'MLA19001', price: 175000, original_price: 199000 },
+  { id: 'MLA9002', seller_id: 888001, catalog_product_id: 'MLA19003', price: 41500, original_price: null },
+  { id: 'MLA9005', seller_id: 888001, catalog_product_id: 'MLA19011', price: 62000, original_price: null },
+  { id: 'MLA9101', seller_id: 888002, catalog_product_id: 'MLA19001', price: 182000, original_price: null },
+  { id: 'MLA9102', seller_id: 888002, catalog_product_id: 'MLA19001', price: 179000, original_price: null },
+  { id: 'MLA9201', seller_id: 888003, catalog_product_id: 'MLA19003', price: 35000, original_price: null },
+];
 for (const it of items) if (it.variations) it.available_quantity = it.variations.reduce((a, v) => a + v.available_quantity, 0);
 
 // Promociones por publicación. regular = precio de lista; la promo vigente más baja define el precio final.
@@ -121,6 +135,8 @@ const server = http.createServer(async (req, res) => {
   }
   if ((m = p.match(/^\/items\/(MLA\d+)$/))) {
     const it = items.find((x) => x.id === m[1]);
+    const ot = others.find((x) => x.id === m[1]);
+    if (!it && ot && req.method === 'GET') return json(res, 200, { id: ot.id, seller_id: ot.seller_id, price: ot.price, status: 'active' });
     if (!it) return json(res, 404, { message: 'not found' });
     if (req.method === 'GET' && u.searchParams.get('include_attributes') !== 'all' && it.variations) {
       return json(res, 200, { ...it, variations: it.variations.map(({ attributes, ...v }) => v) }); // como ML: sin atributos de variación
@@ -131,6 +147,9 @@ const server = http.createServer(async (req, res) => {
       if (Array.isArray(b.variations)) {
         for (const v of b.variations) { const vv = it.variations?.find((x) => x.id === v.id); if (!vv) return json(res, 400, { message: 'variation not found' }); vv.available_quantity = v.available_quantity; }
         it.available_quantity = it.variations.reduce((a, v) => a + v.available_quantity, 0);
+      } else if (b.price !== undefined) {
+        if ((promos[it.id] || []).some((x) => x.status === 'started' && ['DEAL', 'PRICE_DISCOUNT'].includes(x.type))) return json(res, 400, { message: 'item in promotion: price cannot be modified' });
+        it.price = b.price;
       } else if (b.available_quantity !== undefined) {
         it.available_quantity = b.available_quantity;
         const tw = items.find((x) => x.id === twinOf[it.id]); if (tw) tw.available_quantity = b.available_quantity;
@@ -139,6 +158,17 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, it);
     }
     return json(res, 200, it);
+  }
+  if ((m = p.match(/^\/products\/(MLA\d+)\/items$/))) {
+    const sid = Number(u.searchParams.get('seller_id')) || null;
+    const ours = items.filter((it) => it.catalog_product_id === m[1] && it.catalog_listing).map((it) => ({ item_id: it.id, seller_id: USER_ID, price: finalPrice(it), original_price: null }));
+    const res2 = [...ours, ...others.filter((o) => o.catalog_product_id === m[1]).map((o) => ({ item_id: o.id, seller_id: o.seller_id, price: o.price, original_price: o.original_price }))]
+      .filter((x) => !sid || x.seller_id === sid);
+    if (!res2.length && !sid) return json(res, 404, { message: 'product without items' });
+    return json(res, 200, { paging: { total: res2.length, offset: 0, limit: 100 }, results: res2 });
+  }
+  if ((m = p.match(/^\/users\/(\d+)$/))) {
+    return users[m[1]] ? json(res, 200, { id: Number(m[1]), nickname: users[m[1]] }) : json(res, 404, { message: 'user not found' });
   }
   if ((m = p.match(/^\/sites\/(\w+)\/listing_prices$/))) {
     const price = Number(u.searchParams.get('price')), lt = u.searchParams.get('listing_type_id');
@@ -171,6 +201,7 @@ const server = http.createServer(async (req, res) => {
       if (b.deal_price < pr.min || b.deal_price > pr.max) return json(res, 400, { message: 'deal_price out of range' });
       if (req.method === 'POST' && pr.status !== 'candidate') return json(res, 400, { message: 'item already in promotion' });
       if (req.method === 'PUT' && pr.status !== 'started') return json(res, 400, { message: 'item not in promotion' });
+      if (req.method === 'PUT' && b.deal_price > pr.price) return json(res, 400, { message: 'deal_price can only be lowered' });
       pr.status = 'started'; pr.price = b.deal_price;
       return json(res, 200, { price: b.deal_price });
     }

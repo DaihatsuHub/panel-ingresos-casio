@@ -53,6 +53,11 @@ h1 { font-family: var(--font-display); font-weight: 600; font-size: 28px; line-h
 .field .in { display: flex; align-items: center; gap: 6px; }
 .field input { width: 84px; font: 500 14px var(--font-mono); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; text-align: right; }
 .field small { color: var(--muted); font-size: 12px; max-width: 34ch; }
+.comp { flex-basis: 100%; display: grid; gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+.comp .row2 { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.comp input { font: 400 13px var(--font-body); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; flex: 1 1 260px; min-width: 0; }
+.comp .now { font-size: 13px; margin: 0; }
+.cheap { color: var(--good); } .dear { color: var(--warn); }
 #setMsg { align-self: center; }
 
 .pick { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: flex; gap: 14px 24px; flex-wrap: wrap; align-items: flex-end; }
@@ -216,6 +221,17 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
       <small>Sobre el precio sin IVA.</small>
     </div>
     <p class="msg" id="setMsg" role="status" aria-live="polite"></p>
+    <div class="comp" aria-label="Competencia">
+      <label for="comp0" style="font-size:12px;font-weight:600">Competencia de referencia</label>
+      <p class="now" id="compNow"></p>
+      <div class="row2">
+        <input id="comp0" type="text" placeholder="Link de una publicación del competidor 1" aria-label="Link de una publicación del competidor 1">
+        <input id="comp1" type="text" placeholder="Link de una publicación del competidor 2" aria-label="Link de una publicación del competidor 2">
+        <button type="button" class="btn" id="compSave">Guardar competencia</button>
+      </div>
+      <small class="hint">Pegá el link de cualquier publicación de cada competidor (no el de la página del producto con varios vendedores). Sus precios se leen de la página de catálogo de cada modelo, así que solo se ven en los modelos donde compiten en catálogo. Se actualizan con “Actualizar desde Mercado Libre”.</small>
+      <p class="msg" id="compMsg" role="status" aria-live="polite"></p>
+    </div>
   </section>
 
   <section class="pick" aria-label="Ingreso">
@@ -254,7 +270,8 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
     <p><b>Sistema</b>: sale del archivo que cargás. <b>ML</b>: sale de Mercado Libre (con “Actualizar”). <b>Calculado</b>: lo resuelve el panel. <b>Vos</b>: lo escribís en la tabla.</p>
     <p>Stock nuevo: escribilo en la fila (o completalo con el stock total del sistema con el botón de arriba) y tocá “Enviar”. Antes de cambiar nada se muestra el resumen para confirmar. Si en Mercado Libre el stock cambió desde la última actualización (por ejemplo, por una venta), ese modelo no se modifica y se avisa.</p>
     <p>Margen: al precio de venta final (con la promoción vigente) se le resta el IVA, los ingresos brutos, la comisión por venta, la comisión por cuotas y el envío. Ese resultado se divide por el costo en pesos (USD × tipo de cambio) y se resta 1. Si queda $ 135 y el reloj costó $ 100, el margen es 35%. Las comisiones se muestran sin IVA (16% pasa a 13,22%).</p>
-    <p>Precio de simulación: escribí un precio y se recalcula el margen con las comisiones y el envío de esa publicación. Con “Aplicar” elegís en qué promoción permitida ponerlo. Los precios que escribas quedan guardados en este navegador.</p>
+    <p>Competencia: precio final al que vende cada competidor el mismo modelo, leído de la página de catálogo del producto (si tiene varias publicaciones, la más barata). “no compite”: no tiene ese modelo compitiendo en el catálogo; puede tenerlo publicado fuera del catálogo.</p>
+    <p>Precio de simulación: escribí un precio y se recalcula el margen con las comisiones y el envío de esa publicación. Con “Aplicar” elegís cómo ponerlo: en una promoción permitida (para subir el precio dentro de una campaña, la publicación sale y vuelve a entrar) o sin promoción. Los precios que escribas quedan guardados en este navegador.</p>
   </div>
 </div>
 
@@ -286,6 +303,9 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
       R('MLA2009', 'DW-5600E-1', 'Reloj Casio G-Shock DW-5600E', 'activa', 1, 119000, null, .14, 0, '0', 0, 7400),
       R('MLA2007:71', 'W-218H-1A', 'Reloj Casio W-218H (colores)', 'activa', 5, 29900, null, .14, 0, '0', 2400, 0)
     ];
+    ml[0].pid = ml[1].pid = 'P1'; ml[0].comp = ml[1].comp = { 1: { precio: 175000, lista: 199000, itemId: 'MLA9001' }, 2: { precio: 179000, lista: null, itemId: 'MLA9102' } };
+    ml[2].pid = 'P2'; ml[2].comp = { 1: { precio: 41500, lista: null, itemId: 'MLA9002' }, 2: { no: true } };
+    ml[4].pid = 'P3'; ml[4].comp = { 1: { no: true }, 2: { precio: 51900, lista: 59900, itemId: 'MLA9105' } };
     var skuAt = {}; sys.forEach(function (s) { if (s.sku !== 'B640WD-1A') skuAt[s.sku.toUpperCase()] = new Date().toISOString(); });
     return { sys: sys, ml: ml, skuAt: skuAt };
   }
@@ -399,6 +419,7 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
       }
     }
     c.nst = state.nst[r.key];
+    (state.comps || []).forEach(function (cp, i) { var x = r.comp && r.comp[cp.id]; c['k' + i] = x && x.precio > 0 ? x.precio : null; });
     if (r.estado === 'sin publicar') c.flags.push('sinpub');
     if (r.estado === 'sin consultar') c.flags.push('sincons');
     if (r.estado === 'pausada') c.flags.push('pausada');
@@ -432,6 +453,14 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
     { k: 'hip', l: 'Precio de simulación', s: 'Vos', sep: true },
     { k: 'mhip', l: 'Margen simulación', s: 'Calculado' }
   ];
+  function cols() {
+    var out = [], comps = state.comps || [];
+    COLS.forEach(function (c) {
+      out.push(c);
+      if (c.k === 'precio') comps.forEach(function (cp, i) { out.push({ k: 'k' + i, l: cp.nick, s: 'Competencia', comp: i }); });
+    });
+    return out;
+  }
   var CUOTAS = [['todas', 'Todas'], ['0', 'Sin cuotas'], ['3', '3 cuotas'], ['6', '6 cuotas'], ['3-12', '3 a 12 (interés bajo)']];
   var CUOTAS_TXT = { '0': 'sin cuotas', '3': '3 cuotas', '6': '6 cuotas', '3-12': '3 a 12 cuotas' };
   var OPT_ORDER = { '0': 0, '3': 1, '6': 2, '3-12': 3 };
@@ -481,9 +510,10 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
       return true;
     }).sort(cmp);
 
-    $('thead').innerHTML = '<tr>' + COLS.map(function (col) {
+    var CC = cols();
+    $('thead').innerHTML = '<tr>' + CC.map(function (col) {
       var sorted = state.key === col.k ? (state.dir === 1 ? 'ascending' : 'descending') : 'none';
-      return '<th class="' + (col.left ? 'l' : '') + (col.sep ? ' sep' : '') + '" aria-sort="' + sorted + '"><button type="button" class="thb" data-k="' + col.k + '"><span class="src' + (col.s === 'Sistema' || col.s === 'Vos' ? ' sys' : '') + '">' + col.s + '</span><span class="lb">' + col.l + '</span></button>' + (col.filter === 'cuotas' ? cuotasSelect(all) : '') + '</th>';
+      return '<th class="' + (col.left ? 'l' : '') + (col.sep ? ' sep' : '') + '" aria-sort="' + sorted + '"><button type="button" class="thb" data-k="' + col.k + '"><span class="src' + (col.s === 'Sistema' || col.s === 'Vos' ? ' sys' : '') + '">' + col.s + '</span>' + '<span class="lb"' + (col.comp != null ? ' title="' + esc(col.l) + '" style="max-width:14ch;overflow:hidden;text-overflow:ellipsis;display:block"' : '') + '>' + (col.comp != null ? esc(col.l) : col.l) + '</span></button>' + (col.filter === 'cuotas' ? cuotasSelect(all) : '') + '</th>';
     }).join('') + '</tr>';
 
     var groups = {};
@@ -498,7 +528,7 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
       } else lines.push(rowHtml(c, false));
     });
     var empty = !sysList().length ? 'Todavía no hay datos. Cargá el archivo de tu sistema.' : !all.length ? 'No hay modelos con esa fecha de ingreso.' : 'Ningún modelo coincide con el filtro.';
-    $('tbody').innerHTML = rows.length ? lines.join('') : '<tr><td class="empty" colspan="' + COLS.length + '">' + empty + '</td></tr>';
+    $('tbody').innerHTML = rows.length ? lines.join('') : '<tr><td class="empty" colspan="' + CC.length + '">' + empty + '</td></tr>';
     $('count').textContent = 'Mostrando ' + rows.length + ' de ' + all.length + ' filas.';
     chrome();
   }
@@ -527,6 +557,24 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
     if (r.precioLista > r.precio) s += '<span class="s2">Promo · lista ' + m(r.precioLista) + ' (−' + Math.round((1 - r.precio / r.precioLista) * 100) + '%)</span>';
     else s += '<span class="s2">sin promoción</span>';
     return s;
+  }
+  function mlLink(id) { return /^MLA\d+$/.test(String(id || '')) ? 'https://articulo.mercadolibre.com.ar/' + String(id).replace(/^MLA/, 'MLA-') : ''; }
+  function compCell(r, cp) {
+    if (!r.pub) return NA;
+    if (!r.pid) return '<span class="na" title="Esta publicación no está asociada a un producto de catálogo, así que no se puede comparar">sin catálogo</span>';
+    var x = r.comp && r.comp[cp.id];
+    if (!x) return '<span class="na" title="Tocá “Actualizar desde Mercado Libre” para traer este precio">sin consultar</span>';
+    if (x.no) return '<span class="na" title="No tiene publicación compitiendo en el catálogo de este modelo (puede tenerlo fuera del catálogo)">no compite</span>';
+    if (x.error) return '<span class="na">no se pudo leer</span>';
+    var link = mlLink(x.itemId), p = link ? '<a href="' + esc(link) + '" target="_blank" rel="noopener" style="color:inherit">' + m(x.precio) + '</a>' : m(x.precio);
+    var out = '<span class="big">' + p + '</span>';
+    if (x.lista > x.precio) out += '<span class="s2">Promo · lista ' + m(x.lista) + '</span>';
+    if (r.precio > 0) {
+      var d = r.precio / x.precio - 1;
+      out += Math.abs(d) < 0.005 ? '<span class="s2">mismo precio que vos</span>'
+        : '<span class="s2 ' + (d < 0 ? 'cheap' : 'dear') + '">vos: ' + pc(Math.abs(d)) + (d < 0 ? ' más barato' : ' más caro') + '</span>';
+    }
+    return out;
   }
   function stockMlCell(r) {
     if (!r.pub) return estadoPill(r);
@@ -557,7 +605,7 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
       '<td class="sep">' + usd(r.costo) + '</td><td>' + m(c.costoArs) + '</td>' +
       '<td>' + comCell(c, 'venta') + '</td><td>' + comCell(c, 'cuotas') + '</td>' +
       '<td>' + (r.pub ? (r.envio == null ? '<span class="na" title="No se pudo leer el costo de envío">sin dato</span>' : m(r.envio)) : NA) + '</td>' +
-      '<td>' + precioCell(r) + '</td>' +
+      '<td>' + precioCell(r) + '</td>' + (state.comps || []).map(function (cp) { return '<td>' + compCell(r, cp) + '</td>'; }).join('') +
       '<td class="' + mgClass(c.mpct) + '">' + (c.mpct != null ? pc(c.mpct) : NA) + '</td>' +
       '<td class="sep">' + hipInput + '</td>' +
       '<td class="mhip ' + mgClass(c.mhip) + '">' + mhipHtml(r, c.mhip, c.hip) + '</td>';
@@ -573,7 +621,7 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
     var extra = shown.length < n ? ' (' + shown.length + ' coinciden con el filtro)' : '';
     var head = '<tr class="grp"><td class="l"><button type="button" class="tgl" data-toggle="' + esc(k) + '" aria-expanded="' + open + '" aria-label="' + (open ? 'Ocultar' : 'Ver') + ' las publicaciones de ' + esc(r.sku) + '">' + (open ? '▾' : '▸') + '</button>' +
       '<span class="sku">' + esc(r.sku) + '</span><div class="nm">' + esc(r.sysNombre || r.nombre) + '</div><span class="s2">' + n + ' publicaciones</span></td>' + sysCells(r) +
-      '<td class="gnote sep" colspan="' + (COLS.length - 4) + '">' + (open ? 'Stock, precio y margen de cada publicación' + extra + ':' : 'Desplegá para ver las ' + n + ' publicaciones' + extra + '.') + '</td></tr>';
+      '<td class="gnote sep" colspan="' + (cols().length - 4) + '">' + (open ? 'Stock, precio y margen de cada publicación' + extra + ':' : 'Desplegá para ver las ' + n + ' publicaciones' + extra + '.') + '</td></tr>';
     return open ? head + shown.map(function (c) { return rowHtml(c, true); }).join('') : head;
   }
 
@@ -618,6 +666,10 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
         : (pend ? pend + ' modelo' + (pend > 1 ? 's' : '') + ' sin consultar todavía. ' : '') + 'Datos de Mercado Libre de ' + ago(oldest) + ' (' + fmtDate(oldest) + ').';
       msg('syncMsg', t, false);
     }
+    $('compNow').innerHTML = (state.comps || []).length
+      ? 'Comparando con: ' + state.comps.map(function (c) { return '<b>' + esc(c.nick) + '</b>'; }).join(' y ') + '. Para cambiarlos, pegá los links nuevos; para quitarlos, dejá los dos vacíos y guardá.'
+      : 'Todavía no cargaste competidores.';
+    $('compSave').disabled = mode !== 'live' || !(state.conn && state.conn.connected);
     var sm = state.sysMeta;
     $('sysInfo').textContent = sysList().length
       ? 'Archivo del sistema: ' + sysList().length + ' modelos' + (sm && sm.fileName ? ' de “' + sm.fileName + '”' : '') + (sm && sm.uploadedAt ? ', cargado el ' + fmtDate(sm.uploadedAt) : '') + '.'
@@ -646,6 +698,21 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
         } catch (err) { msg('setMsg', 'No se pudo guardar: ' + err.message, true); }
       }, 700);
     });
+  });
+
+  /* ---------- Competencia ---------- */
+  $('compSave').addEventListener('click', async function () {
+    var links = [$('comp0').value, $('comp1').value];
+    if (!links.some(function (x) { return x.trim(); }) && !(state.comps || []).length) { msg('compMsg', 'Pegá al menos un link.', true); return; }
+    $('compSave').disabled = true; msg('compMsg', 'Buscando a los vendedores…', false);
+    var j;
+    try { j = await postJson('/api/competitors', { links: links }); } catch (e) { j = { error: 'No se pudo conectar con el panel.' }; }
+    $('compSave').disabled = false;
+    if (j.error) { msg('compMsg', j.error, true); return; }
+    state.comps = j.competidores || [];
+    $('comp0').value = ''; $('comp1').value = '';
+    msg('compMsg', state.comps.length ? 'Guardado. Tocá “Actualizar desde Mercado Libre” para traer sus precios.' : 'Se quitaron los competidores.', false);
+    render();
   });
 
   /* ---------- Edición en la tabla ---------- */
@@ -765,12 +832,12 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
   }
 
   /* ---------- Aplicar precio en una promoción ---------- */
-  var ACC = { cambiar: 'Cambiar el precio de esta publicación dentro de la campaña', sumar: 'Sumar esta publicación a la campaña con este precio', recrear: 'Reemplazar tu descuento propio por uno con este precio' };
-  var TIPO = { DEAL: 'Campaña de Mercado Libre', PRICE_DISCOUNT: 'Descuento propio', MARKETPLACE_CAMPAIGN: 'Campaña con aporte de ML', DOD: 'Oferta del día', LIGHTNING: 'Oferta relámpago', PRE_NEGOTIATED: 'Pre-acordada', SELLER_CAMPAIGN: 'Campaña del vendedor', SMART: 'Campaña automática' };
+  var ACC = { lista: 'Dejar este precio sin descuento', cambiar: 'Cambiar el precio de esta publicación dentro de la campaña', sumar: 'Sumar esta publicación a la campaña con este precio', recrear: 'Reemplazar tu descuento propio por uno con este precio' };
+  var TIPO = { SIN_PROMO: 'Sin descuento', DEAL: 'Campaña de Mercado Libre', PRICE_DISCOUNT: 'Descuento propio', MARKETPLACE_CAMPAIGN: 'Campaña con aporte de ML', DOD: 'Oferta del día', LIGHTNING: 'Oferta relámpago', PRE_NEGOTIATED: 'Pre-acordada', SELLER_CAMPAIGN: 'Campaña del vendedor', SMART: 'Campaña automática' };
   var EST = { started: 'vigente', candidate: 'disponible para sumarse', pending: 'programada' };
   function optHtml(o, first) {
     var rango = o.min != null || o.max != null ? '<div class="sub">Precio permitido en esta campaña: ' + (o.min != null ? m(o.min) : '—') + ' a ' + (o.max != null ? m(o.max) : '—') + '</div>' : '';
-    var body = '<b>' + esc(o.nombre) + '</b> <span class="sub">' + esc(TIPO[o.tipo] || o.tipo) + ' · ' + esc(EST[o.estado] || o.estado) + (o.hasta ? ' · hasta ' + esc(fmtDate(o.hasta)) : '') + '</span>' +
+    var body = '<b>' + esc(o.nombre) + '</b> <span class="sub">' + esc(TIPO[o.tipo] || o.tipo) + (o.estado ? ' · ' + esc(EST[o.estado] || o.estado) : '') + (o.hasta ? ' · hasta ' + esc(fmtDate(o.hasta)) : '') + '</span>' +
       (o.puede ? '<div class="sub">' + esc(o.accionTexto || ACC[o.accion] || '') + '</div>' + rango + (o.nota ? '<div class="sub">' + esc(o.nota) + '</div>' : '') : '<div class="sub no">' + esc(o.motivo) + '</div>' + rango);
     return '<label class="opt' + (o.puede ? '' : ' off') + '"><input type="radio" name="promo" value="' + esc(o.promoId) + '"' + (o.puede ? (first ? ' checked' : '') : ' disabled') + '><span>' + body + '</span></label>';
   }
@@ -778,42 +845,43 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
     var c = cache[key], r = c && c.r, price = state.hip[key];
     if (!r || !(price > 0)) return;
     applying = { key: key, price: Math.round(price), itemId: r.itemId, expected: r.precio };
-    dlg('Aplicar precio en una promoción', '<p>Consultando las promociones de la publicación en Mercado Libre…</p>');
+    dlg('Aplicar precio', '<p>Consultando las promociones de la publicación en Mercado Libre…</p>');
     var j;
     try { j = await postJson('/api/apply-price', { itemId: r.itemId, price: applying.price, mode: 'preview' }); } catch (e) { j = { error: 'No se pudo conectar con el panel.' }; }
     if (!applying) return;
-    if (j.error) { dlg('Aplicar precio en una promoción', '<p class="bad">' + esc(j.error) + '</p>' + CLOSE); return; }
+    if (j.error) { dlg('Aplicar precio', '<p class="bad">' + esc(j.error) + '</p>' + CLOSE); return; }
     applying.expected = j.precioActual;
     var mh = c.costoArs ? costsAt(r, applying.price).resto / c.costoArs - 1 : null, firstOk = true;
     var opts = (j.opciones || []).map(function (o) { var h = optHtml(o, o.puede && firstOk); if (o.puede) firstOk = false; return h; }).join('');
-    dlg('Aplicar precio en una promoción', '<p><b>' + esc(r.sku) + '</b> · ' + esc(r.itemId) + ' · ' + esc(optLabel(r)) + '</p>' +
+    dlg('Aplicar precio', '<p><b>' + esc(r.sku) + '</b> · ' + esc(r.itemId) + ' · ' + esc(optLabel(r)) + '</p>' +
       '<table><tr><td>Precio final actual</td><td style="text-align:right">' + m(j.precioActual) + '</td></tr>' +
       '<tr><td>Precio que querés aplicar</td><td style="text-align:right"><b>' + m(j.precioNuevo) + '</b></td></tr>' +
-      '<tr><td>Margen con ese precio</td><td style="text-align:right">' + (mh != null ? pc(mh) : '—') + '</td></tr></table>' +
-      (j.ok ? '<p class="warn">Elegí en qué promoción aplicar el precio:</p>' : '<p class="bad">' + esc(j.motivo) + '</p>') + opts +
+      '<tr><td>Margen con ese precio</td><td style="text-align:right">' + (mh != null ? pc(mh) : '—') + '</td></tr>' +
+      (state.comps || []).map(function (cp) { var x = r.comp && r.comp[cp.id]; return x && x.precio ? '<tr><td>Precio de ' + esc(cp.nick) + '</td><td style="text-align:right">' + m(x.precio) + '</td></tr>' : ''; }).join('') + '</table>' +
+      (j.ok ? '<p class="warn">Elegí cómo aplicar el precio:</p>' : '<p class="bad">' + esc(j.motivo) + '</p>') + opts +
       (j.ok ? '<p class="warn">Si la publicación está en más de una promoción, Mercado Libre muestra el precio más bajo de las vigentes.</p>' : '') +
-      '<div class="row"><button type="button" class="btn" data-close="1">' + (j.ok ? 'Cancelar' : 'Cerrar') + '</button>' + (j.ok ? '<button type="button" class="btn primary" data-confirm="1">Aplicar en la promoción elegida</button>' : '') + '</div>');
+      '<div class="row"><button type="button" class="btn" data-close="1">' + (j.ok ? 'Cancelar' : 'Cerrar') + '</button>' + (j.ok ? '<button type="button" class="btn primary" data-confirm="1">Aplicar en la opción elegida</button>' : '') + '</div>');
   }
   async function confirmApply() {
     if (!applying) return;
     var a = applying, sel = $('dlgBody').querySelector('input[name="promo"]:checked');
     if (!sel) return;
-    dlg('Aplicar precio en una promoción', '<p>Aplicando el precio en Mercado Libre… no cierres esta ventana.</p>');
+    dlg('Aplicar precio', '<p>Aplicando el precio en Mercado Libre… no cierres esta ventana.</p>');
     var j;
     try { j = await postJson('/api/apply-price', { itemId: a.itemId, price: a.price, mode: 'apply', promoId: sel.value, confirm: true, expected: a.expected }); } catch (e) { j = { error: 'No se pudo conectar con el panel. Revisá la publicación en Mercado Libre antes de reintentar.' }; }
     if (j.ok && j.aplicado) {
       var rr = state.ml.filter(function (x) { return x.key === a.key; })[0];
-      if (rr && j.precioFinal) { rr.precio = j.precioFinal; if (!(rr.precioLista > j.precioFinal)) rr.precioLista = null; }
+      if (rr && j.precioFinal) { rr.precio = j.precioFinal; if (j.sinPromo || !(rr.precioLista > j.precioFinal)) rr.precioLista = null; }
       if (j.coincide !== false) delete state.hip[a.key];
       saveLocal();
       var nom = j.opcion ? ' en “' + esc(j.opcion.nombre) + '”' : '';
-      dlg('Aplicar precio en una promoción', (j.coincide === false
+      dlg('Aplicar precio', (j.coincide === false
         ? '<p class="good">Se aplicó el precio' + nom + ', pero Mercado Libre muestra ahora ' + m(j.precioFinal) + ' como precio final: hay otra promoción vigente con un precio menor.</p>'
-        : '<p class="good">Listo: el precio final quedó en ' + m(j.precioFinal || a.price) + nom + '.</p>') +
+        : '<p class="good">Listo: el precio final quedó en ' + m(j.precioFinal || a.price) + (j.sinPromo ? ', sin promoción' : nom) + '.</p>') +
         '<p class="warn">La comisión y el envío al precio nuevo se recalculan con “Actualizar desde Mercado Libre”.</p>' + CLOSE);
       applying = null; render(); return;
     }
-    dlg('Aplicar precio en una promoción', '<p class="bad">' + esc(j.motivo || j.error || 'No se pudo aplicar.') + '</p>' + CLOSE);
+    dlg('Aplicar precio', '<p class="bad">' + esc(j.motivo || j.error || 'No se pudo aplicar.') + '</p>' + CLOSE);
     applying = null;
   }
   $('dlg').addEventListener('click', function (e) {
@@ -1057,6 +1125,7 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
     state.conn = { connected: d.connected, updatedAt: d.updatedAt };
     state.sys = {}; (d.sys || []).forEach(function (s) { state.sys[K(s.sku)] = s; });
     state.sysMeta = d.sysMeta || null;
+    state.comps = Array.isArray(d.competidores) ? d.competidores : [];
     if (d.settings) { ['tc', 'iva', 'iibb', 'min'].forEach(function (k) { if (typeof d.settings[k] === 'number') state.set[k] = d.settings[k]; }); showSettings(); }
   }
   $('btnSync').addEventListener('click', async function () {
@@ -1107,7 +1176,7 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
     $('app').hidden = false;
     if (status === 200 && d) applyLive(d);
     else if (status >= 500 || (status >= 400 && status !== 404)) { mode = 'live'; state.conn = { connected: false }; state.error = (d && d.error) || 'El servidor no pudo responder.'; }
-    else { mode = 'demo'; var dd = demoData(); state.ml = dd.ml; state.skuAt = dd.skuAt; dd.sys.forEach(function (s) { state.sys[K(s.sku)] = s; }); showSettings(); }
+    else { mode = 'demo'; var dd = demoData(); state.ml = dd.ml; state.skuAt = dd.skuAt; dd.sys.forEach(function (s) { state.sys[K(s.sku)] = s; }); state.comps = [{ id: 1, nick: 'COMPETIDOR_1' }, { id: 2, nick: 'COMPETIDOR_2' }]; showSettings(); }
     var qs = new URLSearchParams(location.search);
     if (qs.get('ml_error')) state.error = qs.get('ml_error');
     if (qs.get('conectado')) { $('syncMsg').dataset.keep = '1'; msg('syncMsg', 'Cuenta conectada. Elegí la fecha de ingreso y tocá “Actualizar”.', false); }

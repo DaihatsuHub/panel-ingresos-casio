@@ -55,6 +55,21 @@ En *Deployments*, abrí el último y elegí **Redeploy**, para que tome las vari
 3. Elegí la fecha y tocá **Actualizar N modelos desde Mercado Libre**.
 4. Antes de confiar en todo, compará 2 o 3 modelos contra Mercado Libre: stock, precio final, comisiones y envío.
 
+## Competencia
+
+En **Competencia de referencia** se pegan los links de una publicación de cada competidor (hasta 2). Al actualizar, el panel lee la página de catálogo de cada modelo y muestra a cuánto lo vende cada uno: el precio final, con su promoción. Si tiene varias publicaciones, toma la más barata.
+
+Limitación: Mercado Libre ya no permite buscar publicaciones de otros vendedores por la API. Solo se ven los modelos que el competidor tiene **compitiendo en el catálogo**. "no compite" quiere decir que no está en el catálogo de ese modelo, aunque puede tenerlo publicado fuera. "sin catálogo" quiere decir que tu publicación no está asociada a un producto de catálogo.
+
+## Subir o bajar el precio
+
+En "Aplicar" aparecen las opciones posibles:
+- **Campaña de Mercado Libre o del vendedor:** para bajar el precio se cambia directo. Para subirlo, la publicación sale de la campaña y vuelve a entrar con el precio nuevo, porque Mercado Libre solo deja bajarlo. Tiene que quedar dentro del rango que permite la campaña.
+- **Descuento propio:** se reemplaza por uno nuevo con el precio pedido.
+- **Sin promoción:** saca la publicación de sus promociones y la deja a ese precio, sin descuento. Sirve cuando el precio nuevo no entra en ninguna campaña. No se puede si está en una promoción que maneja Mercado Libre (por ejemplo, con aporte de ML), ni en publicaciones con variaciones.
+
+Si algo falla en el medio, el panel intenta dejar las promociones como estaban y avisa.
+
 ## Publicaciones sincronizadas (catálogo)
 
 Si un modelo tiene varias publicaciones con exactamente los mismos datos (precio, promoción, cuotas, stock y estado), el panel muestra una sola fila. Casi siempre son la publicación tradicional y la de catálogo, sincronizadas. Debajo del SKU se ve "sincronizada con MLA…". El stock nuevo se envía a las dos: si Mercado Libre ya la había actualizado, la segunda no cambia nada. Si después de una actualización los datos difieren (por ejemplo, otro precio), vuelven a aparecer por separado.

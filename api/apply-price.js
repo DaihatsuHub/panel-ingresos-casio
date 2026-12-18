@@ -23,7 +23,7 @@ export default async function handler(req, res) {
       return send(res, 200, r);
     }
     const r = await revisar(itemId, price, tokens);
-    for (const o of r.opciones) { delete o._p; delete o._fin; }
+    for (const o of r.opciones) { delete o._p; delete o._fin; delete o._finRest; delete o._quitar; }
     return send(res, 200, r);
   } catch (e) {
     return send(res, e instanceof MlError && e.status >= 400 && e.status < 600 ? e.status : 500, { error: e.message });

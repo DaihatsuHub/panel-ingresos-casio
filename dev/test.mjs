@@ -91,6 +91,20 @@ try {
   assert.equal(d.connected, true);
   pass('conexión con Mercado Libre (OAuth con PKCE)');
 
+  // 3b. Competidores
+  assert.equal((await post('/api/competitors', { links: ['https://www.mercadolibre.com.ar/reloj-casio/p/MLA19001'] })).status, 400);
+  assert.equal((await post('/api/competitors', { links: ['MLA2001'] })).status, 400); // es mía
+  assert.equal((await post('/api/competitors', { links: ['cualquier cosa'] })).status, 400);
+  r = await post('/api/competitors', { links: ['https://articulo.mercadolibre.com.ar/MLA-9001-reloj-casio-g-shock-_JM#position=3', '888002'] });
+  assert.equal(r.status, 200, JSON.stringify(r.j));
+  assert.deepEqual(r.j.competidores, [{ id: 888001, nick: 'RELOJESYA' }, { id: 888002, nick: 'TIEMPO_SHOP' }]);
+  r = await post('/api/competitors', { links: ['https://www.mercadolibre.com.ar/reloj/p/MLA19001?pdp_filters=item_id:MLA9101', ''] });
+  assert.deepEqual(r.j.competidores, [{ id: 888002, nick: 'TIEMPO_SHOP' }]);
+  await post('/api/competitors', { links: ['MLA9001', 'MLA9101'] });
+  d = await (await call('/api/data')).json();
+  assert.equal(d.competidores.length, 2);
+  pass('competidores: se guardan desde el link de una publicación o el número de vendedor; rechaza links de producto y publicaciones propias');
+
   // 4. Actualizar solo los modelos del ingreso del 15/12
   await new Promise((r2) => setTimeout(r2, 50));
   const dec = SYS.filter((x) => x.fecha === '2026-12-15').map((x) => x.sku);
@@ -112,6 +126,12 @@ try {
   assert.equal(by('MLA2004').estado, 'pausada'); assert.ok(by('MLA2004').envio >= 6900);
   assert.equal(by('MLA2003').fijo, 0); assert.equal(by('MLA2007:71').stockMl, 5);
   pass('precio final con promo, comisión por venta y por cuotas, envío, stock y estado correctos');
+
+  assert.deepEqual(by('MLA2001').comp, { 888001: { precio: 175000, lista: 199000, itemId: 'MLA9001' }, 888002: { precio: 179000, lista: null, itemId: 'MLA9102' } });
+  assert.deepEqual(by('MLA2003').comp, { 888001: { precio: 41500, lista: null, itemId: 'MLA9002' }, 888002: { no: true } });
+  assert.equal(by('MLA2004').comp, null);
+  assert.equal(by('MLA2011:81').comp[888001].precio, 62000);
+  pass('precio de cada competidor en el catálogo del modelo (el más bajo si tiene varias, con promo), "no compite" y sin catálogo');
 
   // 5. Actualizar el otro ingreso suma, no borra
   d = await sync(SYS.filter((x) => x.fecha === '2026-11-20').map((x) => x.sku));
@@ -156,6 +176,25 @@ try {
   assert.equal(r.j.aplicado, false); // el precio que veía no coincide
   r = await post('/api/apply-price', { itemId: 'MLA2001', price: 159000, mode: 'apply', promoId: 'P-DEAL-NAV', expected: 169000, confirm: true });
   assert.equal(r.j.aplicado, true, JSON.stringify(r.j)); assert.equal(r.j.precioFinal, 159000);
+  // subir el precio dentro de la campaña: se saca y se vuelve a sumar
+  r = await post('/api/apply-price', { itemId: 'MLA2001', price: 175000, mode: 'preview' });
+  let o2 = r.j.opciones.find((o) => o.promoId === 'P-DEAL-NAV');
+  assert.ok(o2.puede, JSON.stringify(o2)); assert.equal(o2.accion, 'recrear');
+  r = await post('/api/apply-price', { itemId: 'MLA2001', price: 175000, mode: 'apply', promoId: 'P-DEAL-NAV', expected: 159000, confirm: true });
+  assert.equal(r.j.aplicado, true, JSON.stringify(r.j)); assert.equal(r.j.precioFinal, 175000);
+  // más que el máximo de la campaña: no entra; sí "Sin promoción"
+  r = await post('/api/apply-price', { itemId: 'MLA2001', price: 185000, mode: 'preview' });
+  assert.equal(r.j.opciones.find((o) => o.promoId === 'P-DEAL-NAV').puede, false);
+  o2 = r.j.opciones.find((o) => o.promoId === 'SIN_PROMO');
+  assert.ok(o2.puede, JSON.stringify(o2)); assert.match(o2.accionTexto, /Navidad/);
+  r = await post('/api/apply-price', { itemId: 'MLA2001', price: 185000, mode: 'apply', promoId: 'SIN_PROMO', expected: 175000, confirm: true });
+  assert.equal(r.j.aplicado, true, JSON.stringify(r.j)); assert.equal(r.j.precioFinal, 185000);
+  assert.equal((await mockItem('MLA2001')).price, 185000);
+  // sin promociones: cambia el precio directo
+  r = await post('/api/apply-price', { itemId: 'MLA2008', price: 66900, mode: 'apply', promoId: 'SIN_PROMO', expected: 64900, confirm: true });
+  assert.equal(r.j.aplicado, true, JSON.stringify(r.j)); assert.equal(r.j.precioFinal, 66900);
+  pass('subir precio: dentro de la campaña (sale y vuelve a entrar), y sin promoción cuando supera lo que permite la campaña o no tiene promociones');
+
   r = await post('/api/apply-price', { itemId: 'MLA2006', price: 49900, mode: 'preview' });
   const cand = r.j.opciones.find((o) => o.promoId === 'P-DEAL-NAV');
   assert.equal(cand.accion, 'sumar'); assert.ok(cand.puede);
@@ -164,6 +203,10 @@ try {
   assert.equal(r.j.precioFinal, 49900);
   r = await post('/api/apply-price', { itemId: 'MLA2005', price: 51900, mode: 'apply', promoId: 'PD-1', expected: 53900, confirm: true });
   assert.equal(r.j.aplicado, true, JSON.stringify(r.j)); assert.ok(Math.abs(r.j.precioFinal - 51900) <= 1);
+  r = await post('/api/apply-price', { itemId: 'MLA2005', price: 56000, mode: 'preview' });
+  const pd = r.j.opciones.find((o) => o.tipo === 'PRICE_DISCOUNT');
+  r = await post('/api/apply-price', { itemId: 'MLA2005', price: 56000, mode: 'apply', promoId: pd.promoId, expected: r.j.precioActual, confirm: true });
+  assert.equal(r.j.aplicado, true, JSON.stringify(r.j)); assert.ok(Math.abs(r.j.precioFinal - 56000) <= 1);
   pass('precio de simulación aplicado en campaña vigente, sumándose a una campaña disponible y en descuento propio; rechaza rangos y precios desactualizados');
 
   // 8. Cerrar sesión
