@@ -404,6 +404,7 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
     if (r.estado === 'sin publicar') c.flags.push('sinpub');
     if (r.estado === 'sin consultar') c.flags.push('sincons');
     if (r.estado === 'pausada') c.flags.push('pausada');
+    if (r.pub && r.precio != null && !r.promo && !(r.precioLista > r.precio)) c.flags.push('sinpromo');
     if (c.mpct != null && c.mpct < state.set.min / 100) c.flags.push('bajo');
     if (canStock(r) && c.nst != null && c.nst !== r.stockMl) c.flags.push('cambio');
     return c;
@@ -414,7 +415,7 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
 
   /* ---------- Tabla ---------- */
   var FILTERS = [
-    { id: 'todos', t: 'Todos' }, { id: 'cambio', t: 'Con stock nuevo sin enviar' }, { id: 'sinpub', t: 'Sin publicar' },
+    { id: 'todos', t: 'Todos' }, { id: 'cambio', t: 'Con stock nuevo sin enviar' }, { id: 'sinpub', t: 'Sin publicar' }, { id: 'sinpromo', t: 'Sin promo' },
     { id: 'pausada', t: 'Pausadas' }, { id: 'bajo', t: 'Margen bajo o pérdida' }, { id: 'sincons', t: 'Sin consultar en ML' }
   ];
   var COLS = [
@@ -538,7 +539,7 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
     if (r.precio == null) return NA + '<span class="s2">' + verEnMl(r) + '</span>';
     var s = '<span class="big">' + m(r.precio) + '</span>';
     if (r.precioLista > r.precio) s += '<span class="s2">Promo · lista ' + m(r.precioLista) + ' (−' + Math.round((1 - r.precio / r.precioLista) * 100) + '%)</span>';
-    else s += '<span class="s2">sin promoción</span>';
+    else s += '<span class="s2">' + (r.promo ? 'con promoción' : 'sin promoción') + '</span>';
     return s + '<span class="s2">' + verEnMl(r) + '</span>';
   }
   function stockMlCell(r) {
@@ -818,6 +819,7 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
     if (j.ok && j.aplicado) {
       var rr = state.ml.filter(function (x) { return x.key === a.key; })[0];
       if (rr && j.precioFinal) { rr.precio = j.precioFinal; if (j.sinPromo || !(rr.precioLista > j.precioFinal)) rr.precioLista = null; }
+      if (rr) rr.promo = !j.sinPromo;
       if (j.coincide !== false) delete state.hip[a.key];
       saveLocal();
       var nom = j.opcion ? ' en “' + esc(j.opcion.nombre) + '”' : '';
