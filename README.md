@@ -9,7 +9,7 @@ Panel web para cargar en Mercado Libre el stock y el precio de los relojes que e
 
 El archivo del sistema y el tipo de cambio quedan guardados en el servidor, así que todos los que entran con la contraseña ven lo mismo. Los precios de simulación y los stocks escritos sin enviar quedan solo en el navegador de cada uno.
 
-Está hecho sobre la misma base que el Panel de márgenes. Es un proyecto aparte, con su propia base de datos y su propia aplicación de Mercado Libre.
+Está hecho sobre la misma base que el Panel de márgenes. Es un proyecto aparte, con su propia aplicación de Mercado Libre. Puede compartir la base de datos del otro panel sin mezclar datos.
 
 ## Publicarlo en Vercel (paso a paso)
 
@@ -18,9 +18,11 @@ Está hecho sobre la misma base que el Panel de márgenes. Es un proyecto aparte
 2. Elegí el repositorio `panel-ingresos-casio` y tocá **Deploy** sin cambiar nada (Framework: *Other*).
 3. Copiá la dirección que te asigna, por ejemplo `https://panel-ingresos-casio.vercel.app`.
 
-### 2. Agregar la base de datos
+### 2. Conectar la base de datos
+Usá la **misma base Upstash Redis del Panel de márgenes**. El plan gratuito de Upstash da una sola base por cuenta, y este panel guarda todo con el prefijo `casio:`, así que no pisa los datos del otro.
 1. En el proyecto: pestaña **Storage**.
-2. Creá una base **Upstash Redis** nueva (el plan gratuito alcanza) y conectala a este proyecto. No uses la del Panel de márgenes.
+2. Elegí la base que ya existe y tocá **Connect** (o *Connect Project*) para sumarle este proyecto. Si ves la opción de prefijo para las variables, dejala vacía.
+3. No hace falta poner tarjeta. Si en algún paso Vercel o Upstash la piden, frená: probablemente está intentando crear una base nueva.
 
 ### 3. Crear la aplicación en Mercado Libre
 Conviene una aplicación **nueva**, distinta de la del Panel de márgenes. Si las dos comparten aplicación, conectar una puede desconectar la otra.
@@ -65,7 +67,7 @@ En *Deployments*, abrí el último y elegí **Redeploy**, para que tome las vari
 
 | Mensaje o síntoma | Qué hacer |
 |---|---|
-| "Falta conectar la base de datos Redis" | Repetí el paso 2 y volvé a publicar. |
+| "Falta conectar la base de datos Redis" | Repetí el paso 2 y volvé a publicar. Si las variables de la base quedaron con un prefijo raro (por ejemplo `STORAGE_KV_REST_API_URL`), avisá: el panel busca `KV_REST_API_URL` o `UPSTASH_REDIS_REST_URL`. |
 | "Faltan ML_CLIENT_ID…" o "Falta configurar PANEL_PASSWORD" | Revisá las variables del paso 4 y volvé a publicar. |
 | Mercado Libre dice que la `redirect_uri` no coincide | La URI de la aplicación y `ML_REDIRECT_URI` tienen que ser idénticas, letra por letra. |
 | "Mercado Libre no permitió modificar…" | Falta el permiso de escritura en la aplicación. Agregalo y tocá **Reconectar cuenta**. |
