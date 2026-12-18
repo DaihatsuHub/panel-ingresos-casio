@@ -55,11 +55,9 @@ En *Deployments*, abrí el último y elegí **Redeploy**, para que tome las vari
 3. Elegí la fecha y tocá **Actualizar N modelos desde Mercado Libre**.
 4. Antes de confiar en todo, compará 2 o 3 modelos contra Mercado Libre: stock, precio final, comisiones y envío.
 
-## Competencia
+## Ver en ML (Planeta Zenok)
 
-En **Competencia de referencia** se escribe el nombre de vendedor de cada competidor (hasta 2), o el link de una publicación suya de un modelo que vos también vendas. Como Mercado Libre no deja leer publicaciones de otros vendedores, el panel los busca en las páginas de catálogo de tus modelos ya actualizados. Al actualizar, el panel lee la página de catálogo de cada modelo y muestra a cuánto lo vende cada uno: el precio final, con su promoción. Si tiene varias publicaciones, toma la más barata.
-
-Limitación: Mercado Libre ya no permite buscar publicaciones de otros vendedores por la API. Solo se ven los modelos que el competidor tiene **compitiendo en el catálogo**. "no compite" quiere decir que no está en el catálogo de ese modelo, aunque puede tenerlo publicado fuera. "sin catálogo" quiere decir que tu publicación no está asociada a un producto de catálogo.
+Debajo del precio de venta final, cada modelo tiene un link **Ver en ML**. Abre en Mercado Libre la búsqueda de ese SKU dentro de la tienda oficial de Planeta Zenok, para ver a cuánto lo vende. El panel no lee ese precio solo: Mercado Libre no deja que la aplicación consulte publicaciones ni catálogos de otros vendedores (responde 403). Para cambiar de tienda, editá `COMPETENCIA` en `public/index.html` con el nombre que aparece en la dirección `mercadolibre.com.ar/tienda/...`.
 
 ## Subir o bajar el precio
 

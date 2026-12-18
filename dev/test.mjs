@@ -113,38 +113,6 @@ try {
   assert.equal(by('MLA2003').fijo, 0); assert.equal(by('MLA2007:71').stockMl, 5);
   pass('precio final con promo, comisión por venta y por cuotas, envío, stock y estado correctos');
 
-  // Competidores (necesitan modelos ya actualizados: se buscan en sus páginas de catálogo)
-  r = await post('/api/competitors', { links: ['cualquier'] });
-  assert.equal(r.status, 400); assert.match(r.j.error, /No encontré/);
-  assert.equal((await post('/api/competitors', { links: ['MLA9999'] })).status, 400);
-  r = await post('/api/competitors', { links: ['https://articulo.mercadolibre.com.ar/MLA-9001-reloj-casio-g-shock-_JM#position=3', 'tiempo shop'] });
-  assert.equal(r.status, 200, JSON.stringify(r.j));
-  assert.deepEqual(r.j.competidores, [{ id: 888001, nick: 'RELOJESYA' }, { id: 888002, nick: 'TIEMPO_SHOP' }]);
-  r = await post('/api/competitors', { links: ['https://www.mercadolibre.com.ar/reloj/p/MLA19001?pdp_filters=item_id:MLA9101', ''] });
-  assert.deepEqual(r.j.competidores, [{ id: 888002, nick: 'TIEMPO_SHOP' }]);
-  r = await post('/api/competitors', { links: ['RelojesYa', '888002'] });
-  assert.deepEqual(r.j.competidores, [{ id: 888001, nick: 'RELOJESYA' }, { id: 888002, nick: 'TIEMPO_SHOP' }]);
-  assert.equal((await (await call('/api/data')).json()).competidores.length, 2);
-  pass('competidores: se encuentran por link (aunque ML no deje leer la publicación), por nombre de vendedor o por número');
-  d = await sync(dec);
-
-  assert.deepEqual(by('MLA2001').comp, { 888001: { precio: 175000, lista: 199000, itemId: 'MLA9001' }, 888002: { precio: 179000, lista: null, itemId: 'MLA9102' } });
-  assert.deepEqual(by('MLA2003').comp, { 888001: { precio: 41500, lista: null, itemId: 'MLA9002' }, 888002: { no: true } });
-  assert.deepEqual(by('MLA2004').comp, { 888001: { no: true, via: 'busqueda' }, 888002: { no: true, via: 'busqueda' } });
-  assert.equal(by('MLA2011:81').comp[888001].precio, 62000);
-  pass('precio de cada competidor en el catálogo del modelo (el más bajo si tiene varias, con promo), "no compite" y sin catálogo');
-
-  // Competidor por nombre (búsqueda por nickname) con un modelo fuera del catálogo
-  r = await post('/api/competitors', { links: ['planeta zenok', 'RelojesYa'] });
-  assert.equal(r.status, 200, JSON.stringify(r.j));
-  assert.deepEqual(r.j.competidores, [{ id: 888004, nick: 'PLANETA_ZENOK' }, { id: 888001, nick: 'RELOJESYA' }]);
-  d = await sync(dec);
-  assert.deepEqual(by('MLA2004').comp[888004], { precio: 71000, lista: 79000, itemId: 'MLA9301', via: 'busqueda' });
-  assert.equal(by('MLA2003').comp[888004].precio, 40900);
-  r = await post('/api/competitors', { links: ['vendedor inexistente'] });
-  assert.equal(r.status, 400); assert.match(r.j.error, /Detalle de lo que respondió Mercado Libre/);
-  await post('/api/competitors', { links: ['MLA9001', 'MLA9101'] });
-  pass('competidor por nombre de vendedor y su precio en un modelo publicado fuera del catálogo; si no lo encuentra, explica qué respondió ML');
 
   // 5. Actualizar el otro ingreso suma, no borra
   d = await sync(SYS.filter((x) => x.fecha === '2026-11-20').map((x) => x.sku));
