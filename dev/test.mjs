@@ -51,6 +51,7 @@ const SYS = [
   { sku: 'F-91W-1', nombre: 'F-91W', fecha: '2026-12-15', stock: 40, ingreso: 30, costo: 9.8 },
   { sku: 'A168WA-1', nombre: 'Vintage A168', fecha: '2026-12-15', stock: 6, ingreso: 6, costo: 21 },
   { sku: 'W-218H-1A', nombre: 'W-218H negro', fecha: '2026-12-15', stock: 9, ingreso: 4, costo: 8 },
+  { sku: 'DB36-1A', nombre: 'Data Bank DB36 negro', fecha: '2026-12-15', stock: 7, ingreso: 4, costo: 22 },
   { sku: 'MTP-V002D-7B', nombre: 'MTP-V002D', fecha: '2026-11-20', stock: 6, ingreso: 6, costo: 16.4 },
   { sku: 'LA670WA-1', nombre: 'LA670WA', fecha: '2026-11-20', stock: 3, ingreso: 5, costo: 14 },
   { sku: 'DW-5600E-1', nombre: 'DW-5600E', fecha: '2026-11-20', stock: 2, ingreso: 2, costo: 40 },
@@ -73,7 +74,7 @@ try {
   assert.equal((await post('/api/settings', { tc: -3 })).status, 400);
   assert.equal((await post('/api/settings', { tc: 1480, iibb: 4.5 })).status, 200);
   let d = await (await call('/api/data')).json();
-  assert.equal(d.sys.length, 7); assert.equal(d.sysMeta.fileName, 'ingresos.xlsx');
+  assert.equal(d.sys.length, 8); assert.equal(d.sysMeta.fileName, 'ingresos.xlsx');
   assert.equal(d.settings.tc, 1480); assert.equal(d.settings.iibb, 4.5); assert.equal(d.settings.iva, 21);
   assert.equal(d.connected, false);
   pass('archivo del sistema y tipo de cambio quedan guardados en el servidor (rechaza fechas y SKU repetidos inválidos)');
@@ -95,11 +96,12 @@ try {
   const dec = SYS.filter((x) => x.fecha === '2026-12-15').map((x) => x.sku);
   d = await sync(dec);
   const by = (k) => d.rows.find((x) => x.key === k);
-  assert.deepEqual(d.rows.map((x) => x.key).sort(), ['MLA2001', 'MLA2002', 'MLA2003', 'MLA2004', 'MLA2007:71', 'MLA2010'].sort());
+  assert.deepEqual(d.rows.map((x) => x.key).sort(), ['MLA2001', 'MLA2002', 'MLA2003', 'MLA2004', 'MLA2007:71', 'MLA2010', 'MLA2011:81'].sort());
+  assert.equal(d.rows.find((x) => x.key === 'MLA2011:81').stockMl, 3);
   assert.equal(d.rows.find((x) => x.key === 'MLA2010').catalogo, true);
   assert.ok(dec.every((s) => d.skuAt[s.toUpperCase()]));
   assert.ok(!d.skuAt['LA670WA-1']);
-  pass('trae solo las publicaciones de los 4 modelos del ingreso elegido (incluye SKU en atributo y en variación)');
+  pass('trae solo las publicaciones de los 5 modelos del ingreso elegido (incluye SKU en atributo y en variación de colores, con el SKU solo en el atributo de la variación)');
 
   const ga = by('MLA2001');
   assert.equal(ga.precio, 169000); assert.equal(ga.precioLista, 189000); assert.equal(ga.promo, true);
@@ -113,11 +115,11 @@ try {
 
   // 5. Actualizar el otro ingreso suma, no borra
   d = await sync(SYS.filter((x) => x.fecha === '2026-11-20').map((x) => x.sku));
-  assert.equal(d.rows.length, 8);
+  assert.equal(d.rows.length, 9);
   assert.ok(d.rows.find((x) => x.key === 'MLA2005').pctCuotas === 0.045);
   assert.ok(d.skuAt['DW-5600E-1'] && !d.rows.some((x) => x.sku === 'DW-5600E-1'));
   d = await sync(['GA-2100-1A']);
-  assert.equal(d.rows.length, 8);
+  assert.equal(d.rows.length, 9);
   pass('actualizar otra fecha agrega sus modelos sin perder los anteriores ni duplicar; un SKU sin publicación queda registrado como consultado');
 
   const stats = await (await fetch('http://localhost:4010/__stats')).json();

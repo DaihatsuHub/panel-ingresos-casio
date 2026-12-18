@@ -25,6 +25,13 @@ export const items = [
     ],
   }),
   P('MLA2008', 'AE-1200WH-1A', 'Reloj Casio AE-1200WH-1A World Time', 64900, 8),
+  P('MLA2011', null, 'Reloj Casio DB36 Data Bank (colores)', 59900, 0, {
+    seller_custom_field: null,
+    variations: [
+      { id: 81, seller_custom_field: null, available_quantity: 3, attributes: [{ id: 'SELLER_SKU', value_name: 'DB36-1A' }] },
+      { id: 82, seller_custom_field: null, available_quantity: 2, attributes: [{ id: 'SELLER_SKU', value_name: 'DB36-9A' }] },
+    ],
+  }),
   P('MLA2010', 'F-91W-1', 'Reloj Casio F-91W Clásico', 39900, 12, { catalog_listing: true, item_relations: [{ id: 'MLA2003', variation_id: null, stock_relation: 1 }] }),
 ];
 // Catálogo sincronizado: el stock de MLA2003 y MLA2010 es el mismo.
@@ -100,7 +107,8 @@ const server = http.createServer(async (req, res) => {
     const bySellerSku = u.searchParams.has('seller_sku');
     const hits = items.filter((it) => {
       const attr = (it.attributes || []).find((a) => a.id === 'SELLER_SKU')?.value_name;
-      const codes2 = [...(bySellerSku ? [attr] : [it.seller_custom_field]), ...(it.variations || []).map((v) => v.seller_custom_field)];
+      const vAttr = (v) => (v.attributes || []).find((a) => a.id === 'SELLER_SKU')?.value_name;
+      const codes2 = [...(bySellerSku ? [attr] : [it.seller_custom_field]), ...(it.variations || []).map((v) => (bySellerSku ? vAttr(v) : v.seller_custom_field))];
       return codes2.some((c) => c && c.toUpperCase() === want);
     }).map((it) => it.id);
     return json(res, 200, { results: hits, paging: { total: hits.length } });
@@ -114,6 +122,9 @@ const server = http.createServer(async (req, res) => {
   if ((m = p.match(/^\/items\/(MLA\d+)$/))) {
     const it = items.find((x) => x.id === m[1]);
     if (!it) return json(res, 404, { message: 'not found' });
+    if (req.method === 'GET' && u.searchParams.get('include_attributes') !== 'all' && it.variations) {
+      return json(res, 200, { ...it, variations: it.variations.map(({ attributes, ...v }) => v) }); // como ML: sin atributos de variación
+    }
     if (req.method === 'PUT') {
       const b = await body(req);
       stats.writes.push({ path: p, body: b });
