@@ -3,11 +3,13 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Panel de ingresos de relojes Casio: stock y precios en Mercado Libre",
-  "engines": { "node": ">=20" },
+  "description": "Panel de Mercado Libre: panel principal, márgenes e ingreso Casio",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "node dev/server.js",
-    "test": "node dev/test.mjs"
+    "test": "node dev/test.mjs && node dev/test-panel.mjs"
   },
   "dependencies": {
     "@upstash/redis": "^1.34.0"

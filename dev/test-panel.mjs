@@ -1,0 +1,104 @@
+// Prueba del panel principal contra un Mercado Libre simulado. Uso: npm test
+import { spawn } from 'node:child_process';
+import assert from 'node:assert/strict';
+import * as C from '../public/calc.js';
+const ML = 'http://localhost:4020', BASE = 'http://localhost:3020';
+const env = { ...process.env, PORT: '3020', MOCK_PORT: '4020', ML_API_BASE: ML, ML_AUTH_BASE: ML, ML_CLIENT_ID: '1', ML_CLIENT_SECRET: 's', ML_REDIRECT_URI: `${BASE}/api/ml-callback`, PANEL_PASSWORD: 'clave-de-prueba', SESSION_SECRET: 'x'.repeat(40), SYNC_BUDGET_MS: '300' };
+const procs = ['dev/mock-panel.js', 'dev/server.js'].map((f) => spawn('node', [f], { env, stdio: ['ignore', 'ignore', 'inherit'] }));
+process.on('exit', () => procs.forEach((p) => p.kill()));
+await new Promise((r) => setTimeout(r, 1200));
+const jar = {};
+async function call(path, body, method) {
+  const r = await fetch(BASE + path, { redirect: 'manual', method: method || (body ? 'POST' : 'GET'), headers: { cookie: Object.entries(jar).map((x) => x.join('=')).join('; '), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body && JSON.stringify(body) });
+  for (const c of r.headers.getSetCookie()) { const [kv] = c.split(';'), i = kv.indexOf('='); jar[kv.slice(0, i)] = kv.slice(i + 1); }
+  return r;
+}
+const j = async (...a) => { const r = await call(...a), b = await r.json(); assert.equal(r.status, 200, JSON.stringify(b)); return b; };
+const ok = (t) => console.log('  ✓', t), cerca = (a, b, t) => assert.ok(Math.abs(a - b) < 1e-6, `${t}: ${a} ≠ ${b}`);
+const cfg = { tc: 1000, iva: 21, iibb: 5, minStock: 1, margenMin: 10, diasStock: 7, minVentas: 5, minSemana: 5 };
+try {
+  for (const p of ['/api/panel', '/api/margenes', '/api/data']) assert.equal((await call(p)).status, 401);
+  ok('sin contraseña no se ve nada');
+  await j('/api/session', { password: 'clave-de-prueba' });
+  const l = await call('/api/ml-login'), cb = await fetch(l.headers.get('location'), { redirect: 'manual' });
+  assert.match((await call(cb.headers.get('location').replace(BASE, ''))).headers.get('location'), /conectado=1/);
+
+  // El token está por vencer: varios pedidos juntos no pueden gastar dos veces el mismo refresh_token
+  await Promise.all([j('/api/panel?visitas=MLA1'), j('/api/panel?visitas=MLA2'), j('/api/panel?visitas=MLA3'), j('/api/panel', { accion: 'rapida' })]);
+  const st = await (await fetch(`${ML}/__stats`)).json(); assert.equal(st.refresh, 1); assert.equal(st.refreshMal, 0);
+  ok('pedidos simultáneos renuevan la conexión una sola vez');
+
+  const sync = async () => { let r, n = 0; do { r = await j('/api/panel', { accion: 'actualizar', reiniciar: n === 0 }); n++; } while (!r.listo && n < 200); assert.ok(r.listo); return n; };
+  ok(`actualización completa en ${await sync()} etapas`);
+  const EX = [['AUR-1', 'Auriculares', 100, 20], ['MOC-1', '', 24, 8], ['LAM-1', '', 5, 6], ['FAN-1', '', 3, 4], ['MAL-1', '', 2, 1], ['REM-M', '', 40, 5], ['CAS-F91', '', 9, 12]];
+  await j('/api/panel', { accion: 'sistema', filas: EX, archivo: 'a.xlsx' });
+  const armado = async () => { const d = await j('/api/panel'), m = C.armar(d); C.margenes(m, cfg); return { d, m, g: (k) => m.skus.find((x) => x.k === k) }; };
+  let { d, m, g } = await armado();
+
+  assert.ok(!g('CAS-F91'), 'Casio no aparece, tampoco la publicación sin marca con el mismo SKU'); assert.ok(g('MAL-1'), 'la malla compatible sí');
+  assert.equal(m.total.dias[0], 1); assert.equal(m.total.dias[3], 11); assert.equal(m.total.dias[4], 1); // auriculares + lámpara; solo lámpara
+  ok('Casio afuera de las listas y del total; la malla compatible queda adentro');
+
+  // Margen: cuenta hecha a mano. 50.000: neto 41.322,31; IIBB 2.066,12; comisión 16% sin IVA 6.611,57; envío 5.000
+  const r1 = 50000 / 1.21 * 0.95 - 50000 * .16 / 1.21 - 5000, r2 = 54000 / 1.21 * 0.95 - 54000 * .30 / 1.21 - 5000;
+  const [o1, o2] = g('AUR-1').ops; cerca(o1.margen, r1 / 20000 - 1, '1 pago'); cerca(o2.margen, r2 / 20000 - 1, 'cuotas');
+  cerca(g('AUR-1').margen, (r1 * 10 + r2 * 30) / (20000 * 40) - 1, 'ponderado');
+  cerca(C.resto({ cv: 0, cc: 0, cf: 0, env: 0 }, 163.35, { iva: 21, iibb: 0 }) / 100 - 1, .35, 'ejemplo 135/100');
+  ok('margen por opción y ponderado por SKU');
+
+  let pa = C.pausadas(m, cfg, d.ignorados);
+  assert.deepEqual(pa.lista.map((x) => [x.g.k, x.urgente]), [['MOC-1', true], ['FAN-1', true], ['LAM-1', false]]);
+  assert.equal(pa.lista[0].ops[0].motivo, 'sinstock'); cerca(pa.lista[0].perdida, 40 / 24 * 26000, 'venta perdida');
+  assert.equal(C.pausadas(m, { ...cfg, minStock: 4 }, {}).lista.length, 2);
+  ok('pausadas con stock: urgentes primero, venta perdida y stock mínimo');
+
+  const ba = C.bajas(m, cfg); // última: 14+7+5+1+4(mochila); anterior: 26+7+5+10+14(mochila)+2(finalizado)
+  assert.equal(ba.t0, 64); assert.equal(ba.t1, 31);
+  const b = Object.fromEntries(ba.lista.map((x) => [x.g.k, x]));
+  assert.ok(!b['MOC-1'], 'solo con publicación activa'); assert.equal(ba.lista[0].g.k, 'REM-M'); cerca(b['REM-M'].variacion, -.9, 'variación');
+  cerca(b['REM-M'].desvio, 1 / (10 * 31 / 64) - 1, 'desvío'); cerca(b['AUR-1'].variacion, 14 / 26 - 1, 'SKU suma opciones');
+  assert.deepEqual((await j('/api/panel?visitas=MLA9'))['MLA9'], [35, 140]);
+  ok('bajas: variación, esperado, desvío y visitas');
+
+  assert.deepEqual(C.porAgotarse(m, cfg).map((x) => x.k), ['MAL-1']);
+  assert.ok(C.margenBajo(m, cfg).every((o) => o.margen < .1 && o.estado === 'activa'));
+  ok('por quedarse sin stock y margen bajo');
+
+  await j('/api/panel', { accion: 'ignorar', sku: 'FAN-1' });
+  const ver = async () => { const a = await armado(); return C.pausadas(a.m, cfg, a.d.ignorados); };
+  const con = (n) => EX.map((x) => (x[0] === 'FAN-1' ? ['FAN-1', '', n, 4] : x));
+  pa = await ver(); assert.ok(!pa.lista.some((x) => x.g.k === 'FAN-1')); assert.equal(pa.ign.length, 1);
+  for (const n of [3, 2]) { await j('/api/panel', { accion: 'sistema', filas: con(n) }); assert.equal((await ver()).ign.length, 1); }
+  assert.equal((await j('/api/panel', { accion: 'sistema', filas: con(12) })).vuelven, 1);
+  pa = await ver(); const v = pa.lista.find((x) => x.g.k === 'FAN-1'); assert.deepEqual([v.ig.stock, v.ig.ahora], [2, 12]);
+  await j('/api/panel', { accion: 'sistema', filas: con(12) }); assert.ok((await ver()).lista.some((x) => x.g.k === 'FAN-1'), 'sigue alertando en la carga siguiente');
+  ok('ignorar: sigue oculto si el stock queda igual o baja, vuelve solo cuando sube');
+
+  await fetch(`${ML}/__pausar?id=MLA1`); await fetch(`${ML}/__pausar?id=MLA3&a=1`);
+  const antes = (await armado()).g('AUR-1').stockHoy;
+  await new Promise((r) => setTimeout(r, 61000)); // la revisión rápida se hace como mucho una vez por minuto
+  await fetch(`${ML}/__vender?id=MLA2&n=3`);
+  const vivo = await j('/api/panel', { accion: 'rapida' });
+  assert.ok(vivo.pausadas.MLA1.t, 'fecha de pausa'); assert.ok(!vivo.pausadas.MLA3); assert.deepEqual([vivo.vivo.preguntas.n, vivo.vivo.reclamos.n], [2, 1]);
+  ({ g } = await armado()); assert.equal(g('AUR-1').ops[0].estado, 'pausada'); assert.equal(g('MOC-1').ops[0].estado, 'activa');
+  assert.equal(antes, 100); assert.equal(g('AUR-1').stockHoy, 97);
+  ok('revisión rápida: detecta pausas, reactivaciones, ventas de hoy, preguntas y reclamos sin Casio');
+  await sync(); assert.equal((await armado()).d.pausadas.MLA1.t, vivo.pausadas.MLA1.t);
+  ok('la fecha de pausa se conserva en la actualización siguiente');
+
+  // Los tres paneles en la misma base: ninguno pisa los datos de otro
+  const corre = async (url, skus) => { let r, n = 0; do { r = await j(url, n ? { restart: false } : { restart: true, skus }); n++; } while (!r.finished && n < 100); };
+  await j('/api/system', { fileName: 'casio.xlsx', rows: [{ sku: 'CAS-F91', nombre: 'F-91W', fecha: '2026-12-15', stock: 9, ingreso: 5, costo: 12 }] });
+  await corre('/api/sync', ['CAS-F91']); await corre('/api/margenes', ['AUR-1']);
+  const dc = await j('/api/data'), dm = await j('/api/margenes'), dp = await j('/api/panel');
+  assert.deepEqual([...new Set(dc.rows.map((x) => x.sku))], ['CAS-F91']); assert.equal(dc.sys.length, 1);
+  assert.deepEqual(dm.rows.map((x) => [x.itemId, x.ventas]).sort(), [['MLA1', 10], ['MLA2', 33]]); assert.deepEqual(dm.skus, ['AUR-1']);
+  assert.equal(dp.sistema.filas.length, 7); assert.ok(dc.connected && dm.connected && dp.conectado);
+  ok('Ingreso Casio, Márgenes y Panel principal comparten la conexión y guardan sus datos por separado');
+
+  const X = [['Listado de stock'], [], ['Código', 'Descripción', 'Stock', 'Costo USD'], ['A1', 'x', '1.234', 'U$S 5,65'], ['a1 ', '', 6, ''], ['Total', '', '', ''], ['007', 'y', 2, 1.5]];
+  const dt = C.detectar(X), ex = C.extraer(X, dt.fila, dt.col);
+  assert.deepEqual(ex.filas, [['A1', 'x', 1240, 5.65], ['007', 'y', 2, 1.5]]); assert.equal(ex.repetidos, 1); assert.equal(ex.omitidas, 1);
+  ok('Excel: títulos en cualquier fila, números argentinos, SKU repetidos y ceros a la izquierda');
+  console.log('\nTodo en orden.'); process.exit(0);
+} catch (e) { console.error('\nFALLÓ:', e.stack); process.exit(1); }

@@ -1,0 +1,1144 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ingresos Casio</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Mismo estilo que el panel de márgenes: cabecera, franja de datos, filtros y una tabla ancha con la primera columna fija. */
+:root {
+  --bg: #EDF2FC; --surface: #FFFFFF; --ink: #14202B; --muted: #586774; --line: #D3DDF0; --soft: #E6EDFB;
+  --accent: #2B4FC4; --accent-ink: #FFFFFF; --good: #157347; --warn: #9A5B05; --bad: #B3261E;
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1318; --surface: #151C23; --ink: #E5EBF0; --muted: #98A6B3; --line: #2A3640; --soft: #1C252E;
+    --accent: #8BA5FF; --accent-ink: #0E1318; --good: #5FD08F; --warn: #F2B861; --bad: #FF8F86;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 14px; line-height: 1.5;
+  padding-block: 24px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1880px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+h1 { font-family: var(--font-display); font-weight: 600; font-size: 28px; line-height: 1.15; margin: 0; }
+.lead { color: var(--muted); margin: 4px 0 0; max-width: 70ch; }
+
+.banner { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: grid; gap: 10px; }
+.banner-top { display: flex; gap: 10px 12px; align-items: flex-start; flex-wrap: wrap; }
+.banner-top p { margin: 0; flex: 1 1 320px; min-width: 0; }
+.tag { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; border: 1px solid currentColor; border-radius: 4px; padding: 1px 6px; white-space: nowrap; }
+.tag.ok { color: var(--good); } .tag.off, .tag.demo { color: var(--warn); }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.btn { font: 600 13px var(--font-body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; cursor: pointer; display: inline-flex; align-items: center; text-decoration: none; }
+.btn:hover { background: var(--soft); }
+.btn:disabled { opacity: .55; cursor: default; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn:focus-visible, .btn:focus-within, .chip:focus-visible, .thb:focus-visible, input:focus-visible, select:focus-visible, .mini:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.hint { color: var(--muted); font-size: 12px; margin: 0; }
+.msg { margin: 0; min-height: 1.5em; font-size: 13px; color: var(--good); }
+.msg.err { color: var(--bad); }
+
+.settings { display: flex; gap: 16px 28px; flex-wrap: wrap; align-items: flex-start; }
+.field { display: grid; gap: 4px; }
+.field label { font-size: 12px; font-weight: 600; }
+.field .in { display: flex; align-items: center; gap: 6px; }
+.field input { width: 84px; font: 500 14px var(--font-mono); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; text-align: right; }
+.field small { color: var(--muted); font-size: 12px; max-width: 34ch; }
+#setMsg { align-self: center; }
+
+.pick { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: flex; gap: 14px 24px; flex-wrap: wrap; align-items: flex-end; }
+.pick label { font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px; }
+.pick select { font: 600 15px var(--font-body); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; min-width: 260px; }
+.pick .grow { flex: 1 1 300px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px 24px; padding-block: 4px 18px; border-bottom: 1px solid var(--line); margin: 0; }
+.stat dt { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.stat dd { margin: 2px 0 0; font-family: var(--font-display); font-weight: 600; font-size: 24px; font-variant-numeric: tabular-nums; }
+.stat dd small { font: 400 12px var(--font-body); color: var(--muted); margin-left: 4px; }
+
+.bar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.chip { font: 500 13px var(--font-body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.chip b { font: 500 12px var(--font-mono); color: var(--muted); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.chip[aria-pressed="true"] b { color: inherit; }
+.search { font: 400 14px var(--font-body); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; width: min(100%, 260px); }
+.stockbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 13px; }
+.stockbar b { font-weight: 600; margin-right: 2px; }
+
+.tablewrap { overflow: auto; max-height: calc(100vh - 24px); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overscroll-behavior: contain; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 1640px; }
+th, td { padding: 8px 9px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: middle; white-space: nowrap; }
+th { padding-block: 8px; vertical-align: bottom; background: var(--surface); position: sticky; top: 0; z-index: 2; box-shadow: inset 0 -1px 0 var(--line); }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: var(--soft); }
+th:first-child, td:first-child { position: sticky; left: 0; text-align: left; background: var(--surface); z-index: 1; box-shadow: 1px 0 0 var(--line); }
+th:first-child { z-index: 3; box-shadow: 1px 0 0 var(--line), inset 0 -1px 0 var(--line); }
+tbody tr:hover td:first-child { background: var(--soft); }
+th.l, td.l { text-align: left; }
+th.sep, td.sep { border-left: 1px solid var(--line); }
+.thb { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; gap: 1px; align-items: flex-end; width: 100%; }
+th.l .thb { align-items: flex-start; }
+.thb .src { font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.thb .src.sys { color: var(--accent); }
+.thb .lb { font-size: 12px; font-weight: 600; color: var(--ink); }
+th[aria-sort="ascending"] .lb::after { content: " ↑"; }
+th[aria-sort="descending"] .lb::after { content: " ↓"; }
+td { font-variant-numeric: tabular-nums; }
+.sku { font-family: var(--font-mono); font-size: 12.5px; font-weight: 500; }
+.nm { color: var(--muted); font-size: 12px; max-width: 26ch; overflow: hidden; text-overflow: ellipsis; }
+.s2 { display: block; color: var(--muted); font-size: 11px; }
+.s2 a { color: inherit; }
+.na { color: var(--muted); }
+.big { font-weight: 600; }
+input.cell { width: 96px; font: 500 13px var(--font-mono); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; text-align: right; -moz-appearance: textfield; }
+input.cell.st { width: 72px; }
+input.cell.dirty { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+input.cell::placeholder { color: var(--muted); opacity: .7; }
+input.cell::-webkit-outer-spin-button, input.cell::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.mini { font: 600 11px var(--font-body); color: var(--accent); background: transparent; border: 1px solid var(--accent); border-radius: 5px; padding: 2px 8px; margin-left: 6px; cursor: pointer; }
+.mini:hover { background: var(--accent); color: var(--bg); }
+a.vml { color: var(--accent); font-weight: 600; }
+.pill { display: inline-block; font-size: 11.5px; font-weight: 600; border-radius: 4px; padding: 1px 7px; }
+.pill.good { color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); }
+.pill.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); }
+.pill.bad { color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); }
+.pill.mute { color: var(--muted); background: var(--soft); }
+.pill.info { color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, transparent); }
+.mg-good { color: var(--good); font-weight: 600; } .mg-warn { color: var(--warn); font-weight: 600; } .mg-bad { color: var(--bad); font-weight: 600; }
+.empty { text-align: center; color: var(--muted); padding: 28px 12px; white-space: normal; }
+tr.grp td { background: var(--surface); }
+tr.grp td.gnote { text-align: left; color: var(--muted); font-size: 12.5px; }
+tr.opt td { background: color-mix(in srgb, var(--surface) 55%, var(--bg)); }
+tr.opt td:first-child { box-shadow: inset 3px 0 0 var(--line); padding-left: 22px; }
+.tgl { font: 600 14px var(--font-body); width: 24px; height: 24px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); cursor: pointer; margin-right: 8px; vertical-align: middle; line-height: 1; padding: 0; }
+.tgl[aria-expanded="true"] { background: var(--ink); color: var(--bg); }
+.optname { font-weight: 600; font-size: 13px; }
+select.colf { margin-top: 4px; font: 500 12px var(--font-body); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 3px 4px; max-width: 156px; }
+.foot { color: var(--muted); font-size: 12px; display: grid; gap: 4px; max-width: 100ch; }
+.foot p { margin: 0; }
+
+dialog { max-width: 560px; width: calc(100% - 32px); border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); padding: 20px; font-family: var(--font-body); }
+dialog.wide { max-width: 860px; }
+dialog::backdrop { background: rgba(0, 0, 0, .45); }
+dialog h3 { margin: 0 0 10px; font-size: 16px; }
+dialog table { width: 100%; min-width: 0; border-collapse: collapse; margin: 8px 0 12px; font-size: 13px; }
+dialog td, dialog th { padding: 5px 6px; border-bottom: 1px solid var(--line); position: static; box-shadow: none; text-align: left; }
+dialog th { font-size: 12px; text-align: left; }
+dialog td:first-child, dialog th:first-child { position: static; box-shadow: none; }
+dialog .scroll { max-height: 50vh; overflow: auto; }
+dialog label.opt { display: flex; gap: 10px; align-items: flex-start; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; margin: 0 0 8px; cursor: pointer; font-size: 13px; }
+dialog label.opt.off { opacity: .6; cursor: default; }
+dialog label.opt input { margin-top: 3px; }
+dialog .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+dialog .sub.no { color: var(--bad); }
+dialog .warn { font-size: 12.5px; color: var(--muted); margin: 0 0 14px; }
+dialog .bad { color: var(--bad); font-size: 13.5px; margin: 0 0 14px; }
+dialog .good { color: var(--good); font-size: 13.5px; margin: 0 0 14px; }
+dialog .row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.map { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 16px; margin: 10px 0 14px; }
+.map label { font-size: 12px; font-weight: 600; display: grid; gap: 4px; }
+.map select { font: 400 13px var(--font-body); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
+
+.login { position: fixed; inset: 0; background: var(--bg); display: grid; place-items: center; padding: 16px; z-index: 50; }
+.login form { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 24px; width: min(100%, 360px); display: grid; gap: 14px; }
+.login h2 { font-family: var(--font-display); font-size: 22px; margin: 0; }
+.login input { font: 400 16px var(--font-body); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 9px 10px; width: 100%; }
+.login .err { color: var(--bad); min-height: 1.4em; margin: 0; font-size: 13px; }
+@media (prefers-reduced-motion: no-preference) { .btn, .chip { transition: background-color .15s, filter .15s; } }
+@media (max-width: 520px) { h1 { font-size: 24px; } .stat dd { font-size: 21px; } .pick select { min-width: 0; width: 100%; } }
+.solapas { display: flex; gap: 4px; background: #1E3FAE; margin-top: -24px; box-shadow: 0 0 0 100vmax #1E3FAE; clip-path: inset(0 -100vmax); }
+.solapas a { font-weight: 600; font-size: 14px; color: #D5E0FF; text-decoration: none; padding: 13px 14px 11px; border-bottom: 3px solid transparent; }
+.solapas a:hover { color: #fff; }
+.solapas a[aria-current] { color: #fff; border-bottom-color: #fff; }
+.solapas a:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+</style>
+</head>
+<body>
+<div class="login" id="login" hidden>
+  <form id="loginForm">
+    <h2>Ingresos Casio</h2>
+    <div class="field">
+      <label for="pw">Contraseña</label>
+      <input id="pw" type="password" autocomplete="current-password" required>
+    </div>
+    <p class="err" id="loginErr" role="alert"></p>
+    <button class="btn primary" type="submit" style="justify-content:center">Entrar</button>
+  </form>
+</div>
+
+<div class="wrap" id="app">
+  <nav class="solapas" aria-label="Paneles"><a href="/">Panel principal</a><a href="/margenes.html">Márgenes</a><a href="/casio.html" aria-current="page">Ingreso Casio</a></nav>
+  <header>
+    <h1>Ingresos Casio</h1>
+    <p class="lead">Elegí la fecha de un ingreso y mirá, modelo por modelo, cuánto entró, qué stock tiene la publicación y cuánto deja cada precio. Desde acá se carga el stock y se aplica el precio en Mercado Libre.</p>
+  </header>
+
+  <section class="banner" aria-label="Origen de los datos">
+    <div class="banner-top">
+      <span class="tag demo" id="tag">Datos de ejemplo</span>
+      <p id="bannerText"></p>
+    </div>
+    <div class="actions">
+      <a class="btn primary" id="btnConnect" href="/api/ml-login" hidden>Conectar con Mercado Libre</a>
+      <label class="btn" for="file">Cargar archivo del sistema<input class="file" type="file" id="file" accept=".csv,.txt,.xlsx,.xls,text/csv,text/plain"></label>
+      <button type="button" class="btn" id="demoFile" hidden>Probar con un archivo de ejemplo</button>
+      <a class="btn" id="btnReconnect" href="/api/ml-login" hidden title="Volvé a autorizar la cuenta de Mercado Libre">Reconectar cuenta</a>
+      <button type="button" class="btn" id="btnLogout" hidden>Cerrar sesión</button>
+    </div>
+    <p class="msg" id="importMsg" role="status" aria-live="polite"></p>
+    <p class="hint" id="sysInfo"></p>
+    <p class="hint">Subí el Excel tal como lo baja el sistema: se toman CODIGO (SKU), STOCK (stock total), DFEC (fecha del último ingreso), DING (lo que entró) y COSTO2 (costo en dólares). Reemplaza al anterior y lo ve todo el que entra al panel.</p>
+  </section>
+
+  <section class="settings" aria-label="Reglas de cálculo">
+    <div class="field">
+      <label for="tc">Tipo de cambio</label>
+      <div class="in"><span>$</span><input id="tc" type="number" inputmode="decimal" min="1" step="1" value="1450"><span>por USD</span></div>
+      <small>Convierte el costo en dólares a pesos. Lo ven todos los que entran al panel.</small>
+    </div>
+    <div class="field">
+      <label for="min">Margen mínimo aceptable</label>
+      <div class="in"><input id="min" type="number" inputmode="decimal" min="0" max="90" step="0.5" value="15"><span>%</span></div>
+      <small>Por debajo, el margen se marca en naranja; con pérdida, en rojo.</small>
+    </div>
+    <div class="field">
+      <label for="iva">IVA</label>
+      <div class="in"><input id="iva" type="number" inputmode="decimal" min="0" max="90" step="0.5" value="21"><span>%</span></div>
+      <small>Incluido en el precio publicado.</small>
+    </div>
+    <div class="field">
+      <label for="iibb">Ingresos brutos</label>
+      <div class="in"><input id="iibb" type="number" inputmode="decimal" min="0" max="90" step="0.5" value="5"><span>%</span></div>
+      <small>Sobre el precio sin IVA.</small>
+    </div>
+    <p class="msg" id="setMsg" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="pick" aria-label="Ingreso">
+    <div>
+      <label for="fecha">Fecha de ingreso</label>
+      <select id="fecha"></select>
+    </div>
+    <div class="grow">
+      <button type="button" class="btn primary" id="btnSync" hidden>Actualizar desde Mercado Libre</button>
+    </div>
+    <p class="msg" id="syncMsg" role="status" aria-live="polite" style="flex-basis:100%"></p>
+  </section>
+
+  <dl class="stats" id="stats"></dl>
+
+  <div class="bar">
+    <div class="chips" id="chips" role="group" aria-label="Filtrar"></div>
+    <input class="search" id="q" type="search" placeholder="Buscar modelo o publicación" aria-label="Buscar por modelo o publicación">
+  </div>
+  <div class="stockbar" id="stockbar">
+    <b>Stock nuevo:</b>
+    <button type="button" class="btn" id="fillSys" title="En cada publicación visible: el stock total de tu sistema">Completar con stock total del sistema</button>
+    <button type="button" class="btn" id="fillClear">Vaciar</button>
+    <button type="button" class="btn primary" id="sendStock" disabled>Enviar cambios de stock</button>
+  </div>
+
+  <div class="tablewrap">
+    <table aria-label="Modelos del ingreso, stock y márgenes">
+      <thead id="thead"></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="foot">
+    <p id="count"></p>
+    <p><b>Sistema</b>: sale del archivo que cargás. <b>ML</b>: sale de Mercado Libre (con “Actualizar”). <b>Calculado</b>: lo resuelve el panel. <b>Vos</b>: lo escribís en la tabla.</p>
+    <p>Stock nuevo: escribilo en la fila (o completalo con el stock total del sistema con el botón de arriba) y tocá “Enviar”. Antes de cambiar nada se muestra el resumen para confirmar. Si en Mercado Libre el stock cambió desde la última actualización (por ejemplo, por una venta), ese modelo no se modifica y se avisa.</p>
+    <p>Margen: al precio de venta final (con la promoción vigente) se le resta el IVA, los ingresos brutos, la comisión por venta, la comisión por cuotas y el envío. Ese resultado se divide por el costo en pesos (USD × tipo de cambio) y se resta 1. Si queda $ 135 y el reloj costó $ 100, el margen es 35%. Las comisiones se muestran sin IVA (16% pasa a 13,22%).</p>
+    <p>“Ver en ML”, debajo del precio de venta final, abre en Mercado Libre la búsqueda de ese modelo en la tienda de Planeta Zenok, para ver a cuánto lo vende.</p>
+    <p>Precio de simulación: escribí un precio y se recalcula el margen con las comisiones y el envío de esa publicación. Con “Aplicar” elegís cómo ponerlo: en una promoción permitida (para subir el precio dentro de una campaña, la publicación sale y vuelve a entrar) o sin promoción. Los precios que escribas quedan guardados en este navegador.</p>
+  </div>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlgTitle"><h3 id="dlgTitle"></h3><div id="dlgBody"></div></dialog>
+
+<script>
+(function () {
+  /* ---------- Datos de ejemplo (solo si el panel se abre sin servidor) ---------- */
+  var DEMO_SYS = [
+    ['GA-2100-1A', 'G-Shock GA-2100-1A', '2026-12-15', 14, 10, 62.5], ['GA-B2100-1A', 'G-Shock GA-B2100 Solar', '2026-12-15', 6, 6, 98],
+    ['F-91W-1', 'F-91W Clásico', '2026-12-15', 40, 30, 9.8], ['A168WA-1', 'Vintage A168WA-1', '2026-12-15', 6, 6, 21],
+    ['MTP-V002D-7B', 'MTP-V002D-7B', '2026-12-15', 9, 4, 16.4], ['LA670WA-1', 'Mujer LA670WA-1', '2026-12-15', 3, 3, 14],
+    ['AE-1200WH-1A', 'AE-1200WH World Time', '2026-12-15', 11, 8, 18.5], ['DW-5600E-1', 'G-Shock DW-5600E-1', '2026-11-20', 2, 5, 40],
+    ['W-218H-1A', 'W-218H negro', '2026-11-20', 9, 12, 8], ['B640WD-1A', 'Vintage B640WD dorado', '2026-11-20', 4, 4, 28]
+  ];
+  function demoData() {
+    var sys = DEMO_SYS.map(function (x) { return { sku: x[0], nombre: x[1], fecha: x[2], stock: x[3], ingreso: x[4], costo: x[5] }; });
+    function R(key, sku, nombre, estado, stockMl, precio, lista, pv, pc, cuotas, fijo, envio) {
+      return { key: key, itemId: key.split(':')[0], sku: sku, nombre: nombre, estado: estado, stockMl: stockMl, precio: precio, precioLista: lista, promo: !!lista, pctVenta: pv, pctCuotas: pc, cuotas: cuotas, fijo: fijo, envio: envio, url: '' };
+    }
+    var ml = [
+      R('MLA2001', 'GA-2100-1A', 'Reloj Casio G-Shock GA-2100-1A', 'activa', 4, 169000, 189000, .14, 0, '0', 0, 7400),
+      R('MLA2002', 'GA-2100-1A', 'Reloj Casio G-Shock GA-2100-1A', 'activa', 4, 209000, null, .14, .085, '6', 0, 7400),
+      R('MLA2003', 'F-91W-1', 'Reloj Casio F-91W Clásico', 'activa', 12, 39900, null, .14, 0, '0', 0, 6900),
+      R('MLA2004', 'A168WA-1', 'Reloj Casio Vintage A168WA-1', 'pausada', 0, 74900, null, .14, 0, '0', 0, 7400),
+      R('MLA2005', 'MTP-V002D-7B', 'Reloj Casio MTP-V002D-7B', 'activa', 6, 53900, 59900, .14, .045, '3', 0, 6900),
+      R('MLA2006', 'LA670WA-1', 'Reloj Casio Mujer LA670WA-1', 'activa', 0, 54900, null, .14, 0, '0', 0, 6900),
+      R('MLA2008', 'AE-1200WH-1A', 'Reloj Casio AE-1200WH-1A', 'activa', 3, 64900, null, .14, 0, '0', 0, 7400),
+      R('MLA2009', 'DW-5600E-1', 'Reloj Casio G-Shock DW-5600E', 'activa', 1, 119000, null, .14, 0, '0', 0, 7400),
+      R('MLA2007:71', 'W-218H-1A', 'Reloj Casio W-218H (colores)', 'activa', 5, 29900, null, .14, 0, '0', 2400, 0)
+    ];
+    var skuAt = {}; sys.forEach(function (s) { if (s.sku !== 'B640WD-1A') skuAt[s.sku.toUpperCase()] = new Date().toISOString(); });
+    return { sys: sys, ml: ml, skuAt: skuAt };
+  }
+  var DEMO_FILE = 'Código;Descripción;Fecha últ. ingreso;Existencia;Cant. últ. ingreso;Costo U$S\n' +
+    'GA-2100-1A;G-Shock GA-2100-1A;15/12/2026;14;10;62,50\nF-91W-1;F-91W Clásico;15/12/2026;40;30;9,80\n' +
+    'A168WA-1;Vintage A168WA-1;15/12/2026;6;6;21,00\nLA670WA-1;Mujer LA670WA-1;15/12/2026;3;3;14,00\n' +
+    'DW-5600E-1;G-Shock DW-5600E-1;20/11/2026;2;5;40,00\nW-218H-1A;W-218H negro;20/11/2026;9;12;8,00';
+
+  /* ---------- Utilidades ---------- */
+  var money = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
+  var usdF = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'USD' });
+  var num = new Intl.NumberFormat('es-AR');
+  var NA = '<span class="na">—</span>';
+  function usd(n) { return n == null ? NA : usdF.format(n); }
+  function m(n) { return n == null || isNaN(n) ? NA : money.format(n); }
+  function nn(n) { return n == null ? NA : num.format(n); }
+  function pc(x) { return (x * 100).toFixed(1).replace('.', ',') + '%'; }
+  function pc2(x) { return (x * 100).toFixed(2).replace('.', ',') + '%'; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function $(id) { return document.getElementById(id); }
+  function K(s) { return String(s || '').trim().toUpperCase(); }
+  function dmy(iso) { if (!iso) return ''; var p = String(iso).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : String(iso); }
+  function fmtDate(iso) { if (!iso) return ''; var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+  function ago(iso) {
+    var t = Date.parse(iso); if (isNaN(t)) return '';
+    var min = Math.round((Date.now() - t) / 60000);
+    if (min < 1) return 'recién'; if (min < 60) return 'hace ' + min + ' min';
+    var h = Math.round(min / 60); if (h < 24) return 'hace ' + h + ' h';
+    var d = Math.round(h / 24); return 'hace ' + d + (d === 1 ? ' día' : ' días');
+  }
+
+  /* ---------- Estado ---------- */
+  var LS = 'ingresos-casio-v1';
+  var mode = 'demo';
+  var state = {
+    ml: [], sys: {}, sysMeta: null, skuAt: {}, conn: null, error: null,
+    set: { tc: 1450, iva: 21, iibb: 5, min: 15 },
+    hip: {}, nst: {}, fecha: 'ultima', filter: 'todos', cuotas: 'todas', q: '', key: 'sku', dir: 1, open: {},
+    syncing: false, resume: false
+  };
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) {}
+  ['hip', 'nst'].forEach(function (k) {
+    if (saved[k] && typeof saved[k] === 'object') Object.keys(saved[k]).forEach(function (x) { var v = saved[k][x]; if (typeof v === 'number' && v >= 0) state[k][x] = v; });
+  });
+  function saveLocal() { try { localStorage.setItem(LS, JSON.stringify({ hip: state.hip, nst: state.nst, maps: saved.maps || {} })); } catch (e) {} }
+  function showSettings() { $('tc').value = state.set.tc; $('min').value = state.set.min; $('iva').value = state.set.iva; $('iibb').value = state.set.iibb; }
+
+  /* ---------- Unión: archivo del sistema + Mercado Libre ---------- */
+  function sysList() { return Object.keys(state.sys).map(function (k) { return state.sys[k]; }); }
+  function dates() {
+    var c = {}; sysList().forEach(function (s) { var f = s.fecha || ''; c[f] = (c[f] || 0) + 1; });
+    return Object.keys(c).sort().reverse().map(function (f) { return { f: f, n: c[f] }; });
+  }
+  function currentDate() {
+    if (state.fecha !== 'ultima') return state.fecha;
+    var d = dates().filter(function (x) { return x.f; });
+    return d.length ? d[0].f : '*';
+  }
+  function inDate(s) { var f = currentDate(); return f === '*' || (s.fecha || '') === f; }
+
+  function buildRows() {
+    var bySku = {};
+    state.ml.forEach(function (r) { var k = K(r.sku); if (k) (bySku[k] = bySku[k] || []).push(r); });
+    var out = [];
+    sysList().filter(inDate).forEach(function (s) {
+      var k = K(s.sku), sysPart = { fecha: s.fecha, stock: s.stock, ingreso: s.ingreso, costo: s.costo, sysNombre: s.nombre };
+      var pubs = mergeSame(bySku[k] || []);
+      if (pubs.length) pubs.forEach(function (p) { out.push(Object.assign({}, p, sysPart, { sku: s.sku, pub: true })); });
+      else out.push(Object.assign({ key: 'sys:' + k, sku: s.sku, nombre: s.nombre, estado: state.skuAt[k] ? 'sin publicar' : 'sin consultar', pub: false, precio: null, pctVenta: null, stockMl: null }, sysPart));
+    });
+    return out;
+  }
+
+  // Publicaciones del mismo SKU con los mismos datos (precio, promo, cuotas, stock y estado) son casi siempre
+  // la tradicional y la de catálogo sincronizadas: se muestran en una sola fila. El stock se envía a todas.
+  function mergeSame(pubs) {
+    var groups = [];
+    pubs.forEach(function (p) {
+      var sig = [p.precio, p.precioLista || '', p.cuotas, p.pctCuotas, p.stockMl, p.estado].join('|');
+      var g = groups.filter(function (x) { return x.sig === sig; })[0];
+      if (g) g.items.push(p); else groups.push({ sig: sig, items: [p] });
+    });
+    return groups.map(function (g) {
+      var it = g.items.slice().sort(function (a, b) { return (a.catalogo ? 1 : 0) - (b.catalogo ? 1 : 0) || String(a.key).localeCompare(String(b.key)); });
+      return Object.assign({}, it[0], { twins: it.slice(1).map(function (x) { return { key: x.key, itemId: x.itemId, url: x.url, catalogo: x.catalogo }; }) });
+    });
+  }
+  function pubLink(r) { return r.url && /^https:\/\//.test(r.url) ? '<a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.itemId) + '</a>' : esc(r.itemId); }
+  function idLine(r) {
+    if (!r.itemId) return '';
+    var t = (r.twins || []).map(function (x) { return pubLink(x) + (x.catalogo ? ' (catálogo)' : ''); });
+    return '<span class="s2">' + pubLink(r) + (r.catalogo ? ' (catálogo)' : '') + (t.length ? ' · sincronizada con ' + t.join(', ') : '') + '</span>';
+  }
+
+  // Las comisiones de Mercado Libre incluyen IVA: se costean sin IVA (16% -> 13,22%).
+  function costsAt(r, price) {
+    var k = 1 + state.set.iva / 100, neto = price / k;
+    var cv = (price * r.pctVenta + (r.fijo || 0)) / k, cc = price * (r.pctCuotas || 0) / k;
+    var iva = price - neto, iibb = neto * state.set.iibb / 100;
+    return { cv: cv, cc: cc, resto: price - iva - iibb - cv - cc - (r.envio || 0) };
+  }
+  function calc(r) {
+    var c = { r: r, costoArs: r.costo == null ? null : r.costo * state.set.tc, flags: [] };
+    c.priced = r.precio != null && r.pctVenta != null;
+    if (c.priced) {
+      var k = costsAt(r, r.precio); c.comVenta = k.cv; c.comCuotas = k.cc;
+      if (c.costoArs) {
+        c.mpct = k.resto / c.costoArs - 1;
+        var h = state.hip[r.key]; if (h > 0) { c.hip = h; c.mhip = costsAt(r, h).resto / c.costoArs - 1; }
+      }
+    }
+    c.nst = state.nst[r.key];
+    if (r.estado === 'sin publicar') c.flags.push('sinpub');
+    if (r.estado === 'sin consultar') c.flags.push('sincons');
+    if (r.estado === 'pausada') c.flags.push('pausada');
+    if (r.pub && r.precio != null && !r.promo && !(r.precioLista > r.precio)) c.flags.push('sinpromo');
+    if (c.mpct != null && c.mpct < state.set.min / 100) c.flags.push('bajo');
+    if (canStock(r) && c.nst != null && c.nst !== r.stockMl) c.flags.push('cambio');
+    return c;
+  }
+  function mgClass(x) { return x == null ? '' : x < 0 ? 'mg-bad' : (x < state.set.min / 100 ? 'mg-warn' : 'mg-good'); }
+  function canStock(r) { return r.pub && r.stockMl != null && /^MLA\d+$/.test(String(r.itemId || '')) && (mode === 'live' || mode === 'demo'); }
+  function canApply(r, hip) { return mode === 'live' && r.pub && /^MLA\d+$/.test(String(r.itemId || '')) && hip > 0 && Math.round(hip) !== Math.round(r.precio); }
+
+  /* ---------- Tabla ---------- */
+  var FILTERS = [
+    { id: 'todos', t: 'Todos' }, { id: 'cambio', t: 'Con stock nuevo sin enviar' }, { id: 'sinpub', t: 'Sin publicar' }, { id: 'sinpromo', t: 'Sin promo' },
+    { id: 'pausada', t: 'Pausadas' }, { id: 'bajo', t: 'Margen bajo o pérdida' }, { id: 'sincons', t: 'Sin consultar en ML' }
+  ];
+  var COLS = [
+    { k: 'sku', l: 'Modelo', s: 'Sistema', left: true },
+    { k: 'fecha', l: 'Último ingreso', s: 'Sistema' },
+    { k: 'stock', l: 'Stock total', s: 'Sistema' },
+    { k: 'ingreso', l: 'Entró', s: 'Sistema' },
+    { k: 'stockMl', l: 'Stock publicación', s: 'ML', sep: true },
+    { k: 'nst', l: 'Stock nuevo', s: 'Vos' },
+    { k: 'costo', l: 'Costo USD', s: 'Sistema', sep: true },
+    { k: 'costoArs', l: 'Costo en pesos', s: 'Calculado' },
+    { k: 'comVenta', l: 'Comisión por venta', s: 'ML' },
+    { k: 'comCuotas', l: 'Comisión por cuotas', s: 'ML', filter: 'cuotas' },
+    { k: 'envio', l: 'Envío', s: 'ML' },
+    { k: 'precio', l: 'Precio de venta final', s: 'ML' },
+    { k: 'mpct', l: 'Margen', s: 'Calculado' },
+    { k: 'hip', l: 'Precio de simulación', s: 'Vos', sep: true },
+    { k: 'mhip', l: 'Margen simulación', s: 'Calculado' }
+  ];
+  function cols() { return COLS; }
+  var CUOTAS = [['todas', 'Todas'], ['0', 'Sin cuotas'], ['3', '3 cuotas'], ['6', '6 cuotas'], ['3-12', '3 a 12 (interés bajo)']];
+  var CUOTAS_TXT = { '0': 'sin cuotas', '3': '3 cuotas', '6': '6 cuotas', '3-12': '3 a 12 cuotas' };
+  var OPT_ORDER = { '0': 0, '3': 1, '6': 2, '3-12': 3 };
+
+  function val(c, k) {
+    if (c[k] !== undefined && k !== 'r') return c[k] == null ? null : c[k];
+    var v = c.r[k]; return v == null ? null : v;
+  }
+  function cmp(a, b) {
+    var va = val(a, state.key), vb = val(b, state.key), d = 0;
+    if (va == null && vb == null) d = 0; else if (va == null) return 1; else if (vb == null) return -1;
+    else if (typeof va === 'string') d = va.localeCompare(vb, 'es') * state.dir; else d = (va - vb) * state.dir;
+    return d || String(a.r.sku).localeCompare(String(b.r.sku), 'es') || (OPT_ORDER[a.r.cuotas] || 0) - (OPT_ORDER[b.r.cuotas] || 0);
+  }
+
+  var cache = {};
+  function render() {
+    renderDates();
+    var all = buildRows().map(calc);
+    cache = {}; all.forEach(function (c) { cache[c.r.key] = c; });
+
+    // Resumen del ingreso
+    var models = {}, units = 0, pub = 0, sinpub = 0, pend = 0;
+    all.forEach(function (c) {
+      var k = K(c.r.sku); if (models[k]) return; models[k] = 1;
+      units += c.r.ingreso || 0;
+      if (c.r.pub) pub++; else if (c.r.estado === 'sin publicar') sinpub++; else pend++;
+    });
+    var nMod = Object.keys(models).length, f = currentDate();
+    $('stats').innerHTML =
+      '<div class="stat"><dt>Modelos</dt><dd>' + nMod + '<small>' + (f === '*' ? 'en el archivo' : 'del ingreso del ' + esc(dmy(f))) + '</small></dd></div>' +
+      '<div class="stat"><dt>Unidades que entraron</dt><dd>' + num.format(units) + '<small>en el último ingreso de cada modelo</small></dd></div>' +
+      '<div class="stat"><dt>Publicados en ML</dt><dd>' + pub + '<small>de ' + nMod + ' modelos</small></dd></div>' +
+      '<div class="stat"><dt>Sin publicar</dt><dd>' + sinpub + '<small>' + (pend ? pend + ' sin consultar todavía' : 'modelos') + '</small></dd></div>';
+
+    var counts = {};
+    FILTERS.forEach(function (x) { counts[x.id] = x.id === 'todos' ? all.length : all.filter(function (c) { return c.flags.indexOf(x.id) > -1; }).length; });
+    $('chips').innerHTML = FILTERS.filter(function (x) { return x.id === 'todos' || counts[x.id] > 0 || state.filter === x.id; }).map(function (x) {
+      return '<button type="button" class="chip" data-f="' + x.id + '" aria-pressed="' + (state.filter === x.id) + '">' + x.t + ' <b>' + counts[x.id] + '</b></button>';
+    }).join('');
+
+    var q = state.q.trim().toLowerCase();
+    var rows = all.filter(function (c) {
+      if (state.filter !== 'todos' && c.flags.indexOf(state.filter) < 0) return false;
+      if (state.cuotas !== 'todas' && String(c.r.cuotas == null ? '' : c.r.cuotas) !== state.cuotas) return false;
+      if (q && ((c.r.sku || '') + ' ' + (c.r.nombre || '') + ' ' + (c.r.sysNombre || '') + ' ' + (c.r.itemId || '')).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    }).sort(cmp);
+
+    var CC = cols();
+    $('thead').innerHTML = '<tr>' + CC.map(function (col) {
+      var sorted = state.key === col.k ? (state.dir === 1 ? 'ascending' : 'descending') : 'none';
+      return '<th class="' + (col.left ? 'l' : '') + (col.sep ? ' sep' : '') + '" aria-sort="' + sorted + '"><button type="button" class="thb" data-k="' + col.k + '"><span class="src' + (col.s === 'Sistema' || col.s === 'Vos' ? ' sys' : '') + '">' + col.s + '</span>' + '<span class="lb">' + col.l + '</span></button>' + (col.filter === 'cuotas' ? cuotasSelect(all) : '') + '</th>';
+    }).join('') + '</tr>';
+
+    var groups = {};
+    all.forEach(function (c) { if (c.r.pub) { var k = K(c.r.sku); (groups[k] = groups[k] || []).push(c); } });
+    Object.keys(groups).forEach(function (k) { groups[k].sort(function (a, b) { return (OPT_ORDER[a.r.cuotas] || 0) - (OPT_ORDER[b.r.cuotas] || 0) || a.r.precio - b.r.precio; }); });
+    var done = {}, lines = [];
+    rows.forEach(function (c) {
+      var k = c.r.pub ? K(c.r.sku) : '';
+      if (k && groups[k].length > 1) {
+        if (done[k]) return; done[k] = 1;
+        lines.push(groupHtml(k, groups[k], groups[k].filter(function (x) { return rows.indexOf(x) > -1; })));
+      } else lines.push(rowHtml(c, false));
+    });
+    var empty = !sysList().length ? 'Todavía no hay datos. Cargá el archivo de tu sistema.' : !all.length ? 'No hay modelos con esa fecha de ingreso.' : 'Ningún modelo coincide con el filtro.';
+    $('tbody').innerHTML = rows.length ? lines.join('') : '<tr><td class="empty" colspan="' + CC.length + '">' + empty + '</td></tr>';
+    $('count').textContent = 'Mostrando ' + rows.length + ' de ' + all.length + ' filas.';
+    chrome();
+  }
+
+  function cuotasSelect(all) {
+    var n = {}; all.forEach(function (c) { if (c.r.cuotas != null) n[c.r.cuotas] = (n[c.r.cuotas] || 0) + 1; });
+    return '<select class="colf" data-filter="cuotas" aria-label="Filtrar por cuotas">' + CUOTAS.map(function (o) {
+      return '<option value="' + o[0] + '"' + (state.cuotas === o[0] ? ' selected' : '') + '>' + o[1] + (o[0] === 'todas' ? '' : ' (' + (n[o[0]] || 0) + ')') + '</option>';
+    }).join('') + '</select>';
+  }
+  function optLabel(r) { var t = { '0': '1 pago (sin cuotas)', '3': '3 cuotas', '6': '6 cuotas', '3-12': '3 a 12 cuotas' }[r.cuotas]; return 'Publicación ' + (t || 'sin dato de cuotas'); }
+  function estadoPill(r) {
+    var t = { activa: ['good', 'Activa'], pausada: ['warn', 'Pausada'], 'sin publicar': ['mute', 'Sin publicar'], 'sin consultar': ['info', 'Sin consultar'] }[r.estado] || ['mute', r.estado];
+    return '<span class="pill ' + t[0] + '">' + t[1] + '</span>';
+  }
+  function comCell(c, tipo) {
+    var r = c.r; if (!c.priced) return NA;
+    var k = 1 + state.set.iva / 100, pct = tipo === 'venta' ? r.pctVenta : (r.pctCuotas || 0), amount = tipo === 'venta' ? c.comVenta : c.comCuotas;
+    var out = pc2(pct / k) + '<span class="s2">' + m(amount) + (tipo === 'venta' && r.fijo > 0 ? ' · incluye cargo fijo' : '') + '</span>';
+    if (tipo === 'cuotas') out += '<span class="s2">' + (CUOTAS_TXT[r.cuotas] || 'cuotas sin dato') + '</span>';
+    return out;
+  }
+  // Búsqueda del modelo en la tienda oficial de Planeta Zenok en Mercado Libre.
+  var COMPETENCIA = { nombre: 'Planeta Zenok', tienda: 'planeta-zenok' };
+  function zenokUrl(sku) {
+    var q = String(sku || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    return 'https://listado.mercadolibre.com.ar/' + encodeURIComponent(q) + '_Tienda_' + COMPETENCIA.tienda;
+  }
+  function verEnMl(r) {
+    return '<a class="vml" href="' + esc(zenokUrl(r.sku)) + '" target="_blank" rel="noopener" title="Buscar ' + esc(r.sku) + ' en la tienda de ' + COMPETENCIA.nombre + ' en Mercado Libre">Ver en ML</a>';
+  }
+  function precioCell(r) {
+    if (r.precio == null) return NA + '<span class="s2">' + verEnMl(r) + '</span>';
+    var s = '<span class="big">' + m(r.precio) + '</span>';
+    if (r.precioLista > r.precio) s += '<span class="s2">Promo · lista ' + m(r.precioLista) + ' (−' + Math.round((1 - r.precio / r.precioLista) * 100) + '%)</span>';
+    else s += '<span class="s2">' + (r.promo ? 'con promoción' : 'sin promoción') + '</span>';
+    return s + '<span class="s2">' + verEnMl(r) + '</span>';
+  }
+  function stockMlCell(r) {
+    if (!r.pub) return estadoPill(r);
+    return '<span class="big">' + nn(r.stockMl) + '</span><span class="s2">' + estadoPill(r) + '</span>';
+  }
+  function nstCell(c) {
+    var r = c.r; if (!canStock(r)) return NA;
+    var v = c.nst, dirty = v != null && v !== r.stockMl;
+    return '<input class="cell st' + (dirty ? ' dirty' : '') + '" type="number" inputmode="numeric" min="0" step="1" data-nst="' + esc(r.key) + '" value="' + (v != null ? v : '') + '" placeholder="' + nn(r.stockMl).replace(/<[^>]+>/g, '') + '" aria-label="Stock nuevo de ' + esc(r.sku) + ' en ' + esc(r.itemId) + '">' +
+      '<button type="button" class="mini" data-send="' + esc(r.key) + '"' + (dirty ? '' : ' hidden') + '>Enviar</button>';
+  }
+  function mhipHtml(r, mh, hip) {
+    if (mh == null) return NA;
+    return pc(mh) + (canApply(r, hip) ? '<button type="button" class="mini" data-apply="' + esc(r.key) + '" title="Elegir en qué promoción aplicar este precio">Aplicar</button>' : '');
+  }
+  function modelCell(r) {
+    var link = idLine(r);
+    var nombre = r.sysNombre || r.nombre;
+    return '<div class="sku">' + esc(r.sku) + '</div><div class="nm" title="' + esc(nombre) + '">' + esc(nombre) + '</div>' + link;
+  }
+  function sysCells(r) {
+    return '<td>' + (r.fecha ? esc(dmy(r.fecha)) : NA) + '</td><td class="big">' + nn(r.stock) + '</td><td>' + (r.ingreso != null ? '+' + num.format(r.ingreso) : NA) + '</td>';
+  }
+  function mlCells(c) {
+    var r = c.r;
+    var hipInput = c.priced && c.costoArs ? '<input class="cell" type="number" inputmode="decimal" min="1" step="100" data-hip="' + esc(r.key) + '" value="' + (c.hip > 0 ? c.hip : '') + '" placeholder="Precio" aria-label="Precio de simulación de ' + esc(r.sku) + '">' : NA;
+    return '<td class="sep">' + stockMlCell(r) + '</td><td>' + nstCell(c) + '</td>' +
+      '<td class="sep">' + usd(r.costo) + '</td><td>' + m(c.costoArs) + '</td>' +
+      '<td>' + comCell(c, 'venta') + '</td><td>' + comCell(c, 'cuotas') + '</td>' +
+      '<td>' + (r.pub ? (r.envio == null ? '<span class="na" title="No se pudo leer el costo de envío">sin dato</span>' : m(r.envio)) : NA) + '</td>' +
+      '<td>' + precioCell(r) + '</td>' +
+      '<td class="' + mgClass(c.mpct) + '">' + (c.mpct != null ? pc(c.mpct) : NA) + '</td>' +
+      '<td class="sep">' + hipInput + '</td>' +
+      '<td class="mhip ' + mgClass(c.mhip) + '">' + mhipHtml(r, c.mhip, c.hip) + '</td>';
+  }
+  function rowHtml(c, sub) {
+    var r = c.r;
+    if (sub) return '<tr class="opt"><td class="l"><div class="optname">' + esc(optLabel(r)) + '</div>' + idLine(r) + '</td><td></td><td></td><td></td>' + mlCells(c) + '</tr>';
+    return '<tr><td class="l">' + modelCell(r) + '</td>' + sysCells(r) + mlCells(c) + '</tr>';
+  }
+  function isOpen(k) { return state.open[k] !== undefined ? state.open[k] : true; }
+  function groupHtml(k, members, shown) {
+    var r = members[0].r, open = isOpen(k), n = members.length;
+    var extra = shown.length < n ? ' (' + shown.length + ' coinciden con el filtro)' : '';
+    var head = '<tr class="grp"><td class="l"><button type="button" class="tgl" data-toggle="' + esc(k) + '" aria-expanded="' + open + '" aria-label="' + (open ? 'Ocultar' : 'Ver') + ' las publicaciones de ' + esc(r.sku) + '">' + (open ? '▾' : '▸') + '</button>' +
+      '<span class="sku">' + esc(r.sku) + '</span><div class="nm">' + esc(r.sysNombre || r.nombre) + '</div><span class="s2">' + n + ' publicaciones</span></td>' + sysCells(r) +
+      '<td class="gnote sep" colspan="' + (cols().length - 4) + '">' + (open ? 'Stock, precio y margen de cada publicación' + extra + ':' : 'Desplegá para ver las ' + n + ' publicaciones' + extra + '.') + '</td></tr>';
+    return open ? head + shown.map(function (c) { return rowHtml(c, true); }).join('') : head;
+  }
+
+  /* ---------- Fecha de ingreso ---------- */
+  function renderDates() {
+    var d = dates(), sel = $('fecha'), cur = state.fecha;
+    var opts = d.filter(function (x) { return x.f; }).map(function (x, i) {
+      return '<option value="' + esc(i === 0 ? 'ultima' : x.f) + '">' + esc(dmy(x.f)) + (i === 0 ? ' · último ingreso' : '') + ' (' + x.n + ' modelo' + (x.n > 1 ? 's' : '') + ')</option>';
+    });
+    var sinF = d.filter(function (x) { return !x.f; })[0];
+    if (sinF) opts.push('<option value="">Sin fecha (' + sinF.n + ')</option>');
+    opts.push('<option value="*">Todas las fechas (' + sysList().length + ')</option>');
+    var html = opts.join('');
+    if (sel.dataset.h !== html) { sel.innerHTML = html; sel.dataset.h = html; }
+    var latest = d.filter(function (x) { return x.f; })[0];
+    sel.value = latest && cur === latest.f ? 'ultima' : cur;
+    if (sel.selectedIndex < 0) { state.fecha = 'ultima'; sel.value = 'ultima'; }
+  }
+  $('fecha').addEventListener('change', function (e) { state.fecha = e.target.value; state.filter = 'todos'; delete $('syncMsg').dataset.keep; render(); });
+
+  /* ---------- Cabecera y botones ---------- */
+  function visibleSkus() { return sysList().filter(inDate).map(function (s) { return s.sku; }); }
+  function chrome() {
+    var tag = $('tag'), txt = $('bannerText'), live = mode === 'live', conn = state.conn && state.conn.connected;
+    $('btnConnect').hidden = !(live && !conn);
+    $('btnReconnect').hidden = !(live && conn);
+    $('btnLogout').hidden = !live;
+    $('demoFile').hidden = live;
+    if (!live) { tag.className = 'tag demo'; tag.textContent = 'Datos de ejemplo'; txt.textContent = 'Estás viendo datos de ejemplo. Publicado en Vercel y conectado a tu cuenta, los datos salen de Mercado Libre y de tu archivo.'; }
+    else if (state.error) { tag.className = 'tag off'; tag.textContent = 'Error'; txt.textContent = state.error; }
+    else if (!conn) { tag.className = 'tag off'; tag.textContent = 'Sin conectar'; txt.textContent = 'Conectá la cuenta de Mercado Libre para traer stock, precios, comisiones y envíos de tus publicaciones.'; }
+    else { tag.className = 'tag ok'; tag.textContent = 'Conectado'; txt.textContent = 'Cuenta de Mercado Libre conectada. Elegí la fecha de ingreso y tocá “Actualizar” para traer los datos de esos modelos.'; }
+
+    var skus = visibleSkus(), pend = 0, oldest = null;
+    skus.forEach(function (s) { var t = state.skuAt[K(s)]; if (!t) pend++; else if (!oldest || t < oldest) oldest = t; });
+    var b = $('btnSync');
+    b.hidden = !(live && conn) || !skus.length;
+    b.disabled = state.syncing;
+    b.textContent = state.syncing ? 'Actualizando…' : state.resume ? 'Reintentar actualización' : 'Actualizar ' + skus.length + ' modelo' + (skus.length > 1 ? 's' : '') + ' desde Mercado Libre';
+    if (!state.syncing && live && conn && skus.length && !$('syncMsg').dataset.keep) {
+      var t = pend === skus.length ? 'Estos modelos todavía no se consultaron en Mercado Libre: tocá “Actualizar”.'
+        : (pend ? pend + ' modelo' + (pend > 1 ? 's' : '') + ' sin consultar todavía. ' : '') + 'Datos de Mercado Libre de ' + ago(oldest) + ' (' + fmtDate(oldest) + ').';
+      msg('syncMsg', t, false);
+    }
+    var sm = state.sysMeta;
+    $('sysInfo').textContent = sysList().length
+      ? 'Archivo del sistema: ' + sysList().length + ' modelos' + (sm && sm.fileName ? ' de “' + sm.fileName + '”' : '') + (sm && sm.uploadedAt ? ', cargado el ' + fmtDate(sm.uploadedAt) : '') + '.'
+      : 'Todavía no se cargó el archivo del sistema.';
+    var nCh = Object.keys(cache).filter(function (k) { var c = cache[k]; return c.flags.indexOf('cambio') > -1; }).length;
+    $('sendStock').disabled = !nCh || mode !== 'live';
+    $('sendStock').textContent = nCh ? 'Enviar ' + nCh + ' cambio' + (nCh > 1 ? 's' : '') + ' de stock' : 'Enviar cambios de stock';
+  }
+  function msg(id, text, err) { var el = $(id); el.textContent = text; el.className = 'msg' + (err ? ' err' : ''); }
+
+  /* ---------- Ajustes (compartidos) ---------- */
+  var setTimer = null;
+  function readNum(el, lo, hi) { var v = parseFloat(String(el.value).replace(',', '.')); return isNaN(v) || v < lo || v > hi ? null : v; }
+  [['tc', 1, 1e7], ['min', 0, 90], ['iva', 0, 90], ['iibb', 0, 90]].forEach(function (x) {
+    $(x[0]).addEventListener('input', function (e) {
+      var v = readNum(e.target, x[1], x[2]); if (v == null) return;
+      state.set[x[0]] = v; render();
+      if (mode !== 'live') return;
+      clearTimeout(setTimer); msg('setMsg', 'Guardando…', false);
+      setTimer = setTimeout(async function () {
+        try {
+          var r = await fetch('/api/settings', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(state.set) });
+          var j = await r.json().catch(function () { return {}; });
+          if (!r.ok) throw new Error(j.error || 'Error ' + r.status);
+          msg('setMsg', 'Guardado para todos.', false);
+        } catch (err) { msg('setMsg', 'No se pudo guardar: ' + err.message, true); }
+      }, 700);
+    });
+  });
+
+  /* ---------- Edición en la tabla ---------- */
+  $('q').addEventListener('input', function (e) { state.q = e.target.value; render(); });
+  $('chips').addEventListener('click', function (e) { var b = e.target.closest('[data-f]'); if (!b) return; state.filter = b.getAttribute('data-f'); render(); });
+  $('thead').addEventListener('change', function (e) { if (e.target.getAttribute && e.target.getAttribute('data-filter') === 'cuotas') { state.cuotas = e.target.value; render(); } });
+  $('thead').addEventListener('click', function (e) {
+    if (e.target.closest('select')) return;
+    var b = e.target.closest('[data-k]'); if (!b) return;
+    var k = b.getAttribute('data-k');
+    if (state.key === k) state.dir = -state.dir; else { state.key = k; state.dir = 1; }
+    render();
+  });
+  $('tbody').addEventListener('input', function (e) {
+    var inp = e.target, key;
+    if ((key = inp.getAttribute('data-hip'))) {
+      var v = parseFloat(String(inp.value).replace(',', '.'));
+      if (!isNaN(v) && v > 0) state.hip[key] = v; else delete state.hip[key];
+      saveLocal();
+      var c = cache[key], cell = inp.closest('tr').querySelector('.mhip');
+      if (!c || !cell) return;
+      var mh = !isNaN(v) && v > 0 && c.costoArs ? costsAt(c.r, v).resto / c.costoArs - 1 : null;
+      cell.className = 'mhip ' + mgClass(mh); cell.innerHTML = mhipHtml(c.r, mh, v);
+    } else if ((key = inp.getAttribute('data-nst'))) {
+      var s = String(inp.value).trim(), n = Number(s);
+      if (s === '' || !Number.isInteger(n) || n < 0) delete state.nst[key]; else state.nst[key] = n;
+      saveLocal();
+      var cc = cache[key]; if (!cc) return;
+      cc.nst = state.nst[key];
+      var dirty = cc.nst != null && cc.nst !== cc.r.stockMl;
+      inp.classList.toggle('dirty', dirty);
+      var btn = inp.parentNode.querySelector('[data-send]'); if (btn) btn.hidden = !dirty;
+      var i = cc.flags.indexOf('cambio'); if (dirty && i < 0) cc.flags.push('cambio'); else if (!dirty && i > -1) cc.flags.splice(i, 1);
+      chrome();
+    }
+  });
+  $('tbody').addEventListener('keydown', function (e) {
+    var key = e.target.getAttribute && e.target.getAttribute('data-nst');
+    if (key && e.key === 'Enter') { e.preventDefault(); var c = cache[key]; if (c && c.nst != null && c.nst !== c.r.stockMl) sendStock([key]); }
+  });
+  $('tbody').addEventListener('click', function (e) {
+    var t;
+    if ((t = e.target.closest('[data-toggle]'))) { var k = t.getAttribute('data-toggle'); state.open[k] = !isOpen(k); render(); }
+    else if ((t = e.target.closest('[data-send]'))) sendStock([t.getAttribute('data-send')]);
+    else if ((t = e.target.closest('[data-apply]'))) startApply(t.getAttribute('data-apply'));
+  });
+  function shownKeys() {
+    return Array.prototype.map.call(document.querySelectorAll('#tbody [data-nst]'), function (el) { return el.getAttribute('data-nst'); });
+  }
+  $('fillSys').addEventListener('click', function () { shownKeys().forEach(function (k) { var s = cache[k].r.stock; if (s != null) state.nst[k] = s; }); saveLocal(); render(); });
+  $('fillClear').addEventListener('click', function () { shownKeys().forEach(function (k) { delete state.nst[k]; }); saveLocal(); render(); });
+  $('sendStock').addEventListener('click', function () {
+    sendStock(Object.keys(cache).filter(function (k) { return cache[k].flags.indexOf('cambio') > -1; }));
+  });
+
+  /* ---------- Ventana de diálogo ---------- */
+  var applying = null, stockJob = null;
+  function dlg(title, html, wide) { $('dlgTitle').textContent = title; $('dlgBody').innerHTML = html; var d = $('dlg'); d.className = wide ? 'wide' : ''; if (!d.open) d.showModal(); }
+  function closeDlg() { var d = $('dlg'); if (d.open) d.close(); applying = null; if (stockJob && !stockJob.running) stockJob = null; }
+  var CLOSE = '<div class="row"><button type="button" class="btn" data-close="1">Cerrar</button></div>';
+
+  /* ---------- Enviar stock a Mercado Libre ---------- */
+  async function postJson(url, body) {
+    var r = await fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    var j = await r.json().catch(function () { return {}; });
+    if (!r.ok && !j.error) j.error = r.status === 413 ? 'El archivo es demasiado grande para subirlo de una vez. Probá filtrar en el Excel solo los relojes Casio.' : 'Error ' + r.status;
+    return j;
+  }
+  function sendStock(keys) {
+    if (mode !== 'live') { dlg('Enviar stock', '<p class="warn">Con datos de ejemplo no se envía nada a Mercado Libre.</p>' + CLOSE); return; }
+    var list = keys.map(function (k) { return cache[k]; }).filter(function (c) { return c && canStock(c.r) && c.nst != null && c.nst !== c.r.stockMl; });
+    if (!list.length) return;
+    stockJob = { list: list, running: false };
+    var zero = list.filter(function (c) { return c.nst === 0; }).length;
+    var paused = list.filter(function (c) { return c.r.estado === 'pausada' && c.nst > 0; }).length;
+    dlg('Enviar stock a Mercado Libre',
+      '<p>Se va a cambiar el stock de <b>' + list.length + '</b> publicaci' + (list.length > 1 ? 'ones' : 'ón') + ':</p>' +
+      '<div class="scroll"><table><tr><th>Modelo</th><th>Publicación</th><th style="text-align:right">Stock ahora</th><th style="text-align:right">Stock nuevo</th></tr>' +
+      list.map(function (c) { return '<tr><td>' + esc(c.r.sku) + '</td><td>' + esc(c.r.itemId) + (c.r.key.indexOf(':') > -1 ? ' (variación)' : '') + ((c.r.twins || []).length ? ' y ' + c.r.twins.map(function (x) { return esc(x.itemId); }).join(', ') : '') + '</td><td style="text-align:right">' + nn(c.r.stockMl) + '</td><td style="text-align:right"><b>' + num.format(c.nst) + '</b></td></tr>'; }).join('') + '</table></div>' +
+      (zero ? '<p class="warn">Con stock 0 Mercado Libre pausa la publicación.</p>' : '') +
+      (paused ? '<p class="warn">' + (paused > 1 ? paused + ' de estas publicaciones están pausadas: con stock nuevo pueden no reactivarse solas.' : 'Una de estas publicaciones está pausada: con stock nuevo puede no reactivarse sola.') + '</p>' : '') +
+      '<p class="warn">Antes de cada cambio se verifica que el stock en Mercado Libre siga siendo el de “Stock ahora”. Si no coincide, ese no se toca.</p>' +
+      '<div class="row"><button type="button" class="btn" data-close="1">Cancelar</button><button type="button" class="btn primary" data-stock-go="1">Enviar a Mercado Libre</button></div>', true);
+  }
+  async function runStock() {
+    var job = stockJob; if (!job || job.running) return;
+    job.running = true;
+    var res = job.list.map(function () { return null; });
+    function draw(doneAll) {
+      var okN = res.filter(function (x) { return x && x.ok; }).length, badN = res.filter(function (x) { return x && !x.ok; }).length;
+      dlg('Enviar stock a Mercado Libre',
+        (doneAll ? (badN ? '<p class="bad">Se cambiaron ' + okN + ' de ' + res.length + '. Revisá los que no.</p>' : '<p class="good">Listo: se cambiaron las ' + okN + '.</p>') : '<p>Enviando… ' + (okN + badN) + ' de ' + res.length + '. No cierres esta ventana.</p>') +
+        '<div class="scroll"><table><tr><th>Modelo</th><th>Publicación</th><th>Resultado</th></tr>' + job.list.map(function (c, i) {
+          var x = res[i];
+          return '<tr><td>' + esc(c.r.sku) + '</td><td>' + esc(c.r.itemId) + '</td>' + (!x ? '<td class="na">pendiente</td>' : x.ok ? '<td class="ok">' + num.format(x.anterior) + ' → ' + num.format(x.nuevo) + (x.estado && x.estadoAntes && x.estado !== x.estadoAntes ? ' · ahora ' + (x.estado === 'paused' ? 'pausada' : x.estado === 'active' ? 'activa' : esc(x.estado)) : '') + '</td>' : '<td class="no">' + esc(x.motivo || x.error || 'No se pudo cambiar.') + '</td>') + '</tr>';
+        }).join('') + '</table></div>' + (doneAll ? CLOSE : ''), true);
+    }
+    draw(false);
+    for (var i = 0; i < job.list.length; i++) {
+      var c = job.list[i], r = c.r, targets = [{ key: r.key, itemId: r.itemId }].concat(r.twins || []), j = null;
+      for (var t = 0; t < targets.length; t++) {
+        var tg = targets[t], vid = tg.key.indexOf(':') > -1 ? tg.key.split(':')[1] : '', jt;
+        try { jt = await postJson('/api/update-stock', { itemId: tg.itemId, variationId: vid, mode: 'apply', quantity: c.nst, confirm: true, expected: r.stockMl }); }
+        catch (e) { jt = { ok: false, motivo: 'No se pudo conectar con el panel. Revisá la publicación en Mercado Libre antes de reintentar.' }; }
+        if (t > 0 && !jt.ok) jt.motivo = tg.itemId + ': ' + (jt.motivo || jt.error || 'no se pudo cambiar.');
+        var row = state.ml.filter(function (x) { return x.key === tg.key; })[0];
+        if (row && jt.ok) { row.stockMl = jt.nuevo; if (jt.estado) row.estado = jt.estado === 'paused' ? 'pausada' : jt.estado === 'active' ? 'activa' : row.estado; }
+        else if (row && jt.cambio && typeof jt.anterior === 'number') row.stockMl = jt.anterior;
+        if (!j || (j.ok && !jt.ok)) j = jt;
+        if (t === 0 && !jt.ok) break;
+      }
+      if (j.ok) delete state.nst[r.key];
+      res[i] = j;
+      draw(false);
+    }
+    saveLocal(); job.running = false; draw(true); render();
+  }
+
+  /* ---------- Aplicar precio en una promoción ---------- */
+  var ACC = { lista: 'Dejar este precio sin descuento', cambiar: 'Cambiar el precio de esta publicación dentro de la campaña', sumar: 'Sumar esta publicación a la campaña con este precio', recrear: 'Reemplazar tu descuento propio por uno con este precio' };
+  var TIPO = { SIN_PROMO: 'Sin descuento', DEAL: 'Campaña de Mercado Libre', PRICE_DISCOUNT: 'Descuento propio', MARKETPLACE_CAMPAIGN: 'Campaña con aporte de ML', DOD: 'Oferta del día', LIGHTNING: 'Oferta relámpago', PRE_NEGOTIATED: 'Pre-acordada', SELLER_CAMPAIGN: 'Campaña del vendedor', SMART: 'Campaña automática' };
+  var EST = { started: 'vigente', candidate: 'disponible para sumarse', pending: 'programada' };
+  function optHtml(o, first) {
+    var rango = o.min != null || o.max != null ? '<div class="sub">Precio permitido en esta campaña: ' + (o.min != null ? m(o.min) : '—') + ' a ' + (o.max != null ? m(o.max) : '—') + '</div>' : '';
+    var body = '<b>' + esc(o.nombre) + '</b> <span class="sub">' + esc(TIPO[o.tipo] || o.tipo) + (o.estado ? ' · ' + esc(EST[o.estado] || o.estado) : '') + (o.hasta ? ' · hasta ' + esc(fmtDate(o.hasta)) : '') + '</span>' +
+      (o.puede ? '<div class="sub">' + esc(o.accionTexto || ACC[o.accion] || '') + '</div>' + rango + (o.nota ? '<div class="sub">' + esc(o.nota) + '</div>' : '') : '<div class="sub no">' + esc(o.motivo) + '</div>' + rango);
+    return '<label class="opt' + (o.puede ? '' : ' off') + '"><input type="radio" name="promo" value="' + esc(o.promoId) + '"' + (o.puede ? (first ? ' checked' : '') : ' disabled') + '><span>' + body + '</span></label>';
+  }
+  async function startApply(key) {
+    var c = cache[key], r = c && c.r, price = state.hip[key];
+    if (!r || !(price > 0)) return;
+    applying = { key: key, price: Math.round(price), itemId: r.itemId, expected: r.precio };
+    dlg('Aplicar precio', '<p>Consultando las promociones de la publicación en Mercado Libre…</p>');
+    var j;
+    try { j = await postJson('/api/apply-price', { itemId: r.itemId, price: applying.price, mode: 'preview' }); } catch (e) { j = { error: 'No se pudo conectar con el panel.' }; }
+    if (!applying) return;
+    if (j.error) { dlg('Aplicar precio', '<p class="bad">' + esc(j.error) + '</p>' + CLOSE); return; }
+    applying.expected = j.precioActual;
+    var mh = c.costoArs ? costsAt(r, applying.price).resto / c.costoArs - 1 : null, firstOk = true;
+    var opts = (j.opciones || []).map(function (o) { var h = optHtml(o, o.puede && firstOk); if (o.puede) firstOk = false; return h; }).join('');
+    dlg('Aplicar precio', '<p><b>' + esc(r.sku) + '</b> · ' + esc(r.itemId) + ' · ' + esc(optLabel(r)) + '</p>' +
+      '<table><tr><td>Precio final actual</td><td style="text-align:right">' + m(j.precioActual) + '</td></tr>' +
+      '<tr><td>Precio que querés aplicar</td><td style="text-align:right"><b>' + m(j.precioNuevo) + '</b></td></tr>' +
+      '<tr><td>Margen con ese precio</td><td style="text-align:right">' + (mh != null ? pc(mh) : '—') + '</td></tr>' +
+      '</table>' +
+      (j.ok ? '<p class="warn">Elegí cómo aplicar el precio:</p>' : '<p class="bad">' + esc(j.motivo) + '</p>') + opts +
+      (j.ok ? '<p class="warn">Si la publicación está en más de una promoción, Mercado Libre muestra el precio más bajo de las vigentes.</p>' : '') +
+      '<div class="row"><button type="button" class="btn" data-close="1">' + (j.ok ? 'Cancelar' : 'Cerrar') + '</button>' + (j.ok ? '<button type="button" class="btn primary" data-confirm="1">Aplicar en la opción elegida</button>' : '') + '</div>');
+  }
+  async function confirmApply() {
+    if (!applying) return;
+    var a = applying, sel = $('dlgBody').querySelector('input[name="promo"]:checked');
+    if (!sel) return;
+    dlg('Aplicar precio', '<p>Aplicando el precio en Mercado Libre… no cierres esta ventana.</p>');
+    var j;
+    try { j = await postJson('/api/apply-price', { itemId: a.itemId, price: a.price, mode: 'apply', promoId: sel.value, confirm: true, expected: a.expected }); } catch (e) { j = { error: 'No se pudo conectar con el panel. Revisá la publicación en Mercado Libre antes de reintentar.' }; }
+    if (j.ok && j.aplicado) {
+      var rr = state.ml.filter(function (x) { return x.key === a.key; })[0];
+      if (rr && j.precioFinal) { rr.precio = j.precioFinal; if (j.sinPromo || !(rr.precioLista > j.precioFinal)) rr.precioLista = null; }
+      if (rr) rr.promo = !j.sinPromo;
+      if (j.coincide !== false) delete state.hip[a.key];
+      saveLocal();
+      var nom = j.opcion ? ' en “' + esc(j.opcion.nombre) + '”' : '';
+      dlg('Aplicar precio', (j.coincide === false
+        ? '<p class="good">Se aplicó el precio' + nom + ', pero Mercado Libre muestra ahora ' + m(j.precioFinal) + ' como precio final: hay otra promoción vigente con un precio menor.</p>'
+        : '<p class="good">Listo: el precio final quedó en ' + m(j.precioFinal || a.price) + (j.sinPromo ? ', sin promoción' : nom) + '.</p>') +
+        '<p class="warn">La comisión y el envío al precio nuevo se recalculan con “Actualizar desde Mercado Libre”.</p>' + CLOSE);
+      applying = null; render(); return;
+    }
+    dlg('Aplicar precio', '<p class="bad">' + esc(j.motivo || j.error || 'No se pudo aplicar.') + '</p>' + CLOSE);
+    applying = null;
+  }
+  $('dlg').addEventListener('click', function (e) {
+    if (e.target.closest('[data-close]')) closeDlg();
+    else if (e.target.closest('[data-confirm]')) confirmApply();
+    else if (e.target.closest('[data-stock-go]')) runStock();
+    else if (e.target.closest('[data-map-go]')) confirmImport();
+  });
+  $('dlg').addEventListener('cancel', function (e) { if (stockJob && stockJob.running) { e.preventDefault(); return; } applying = null; stockJob = null; });
+
+  /* ---------- Archivo del sistema ---------- */
+  function norm(s) { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); }
+  function splitLine(line, d) {
+    var out = [], cur = '', q = false;
+    for (var i = 0; i < line.length; i++) {
+      var ch = line[i];
+      if (q) { if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+      else if (ch === '"') q = true; else if (ch === d) { out.push(cur); cur = ''; } else cur += ch;
+    }
+    out.push(cur); return out;
+  }
+  function csvTable(text) {
+    text = text.replace(/^\ufeff/, '');
+    var lines = text.split(/\r?\n/).filter(function (l) { return l.trim(); });
+    if (!lines.length) return [];
+    var d = [';', '\t', ','].map(function (x) { return [x, lines[0].split(x).length]; }).sort(function (a, b) { return b[1] - a[1]; })[0][0];
+    return lines.map(function (l) { return splitLine(l, d); });
+  }
+  function parseNum(s) {
+    if (typeof s === 'number') return s;
+    s = String(s == null ? '' : s).replace(/[$\s]|U\$S|US\$|USD|US/gi, '');
+    if (!s) return NaN;
+    var hc = s.indexOf(',') > -1, hd = s.indexOf('.') > -1;
+    if (hc && hd) s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+    else if (hc) s = /^-?\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.');
+    else if (hd && /^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+    return /^-?\d+(\.\d+)?$/.test(s) ? parseFloat(s) : NaN;
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function ymd(y, mo, d) {
+    if (y < 100) y += 2000;
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+    var t = new Date(Date.UTC(y, mo - 1, d));
+    return t.getUTCMonth() === mo - 1 ? y + '-' + pad(mo) + '-' + pad(d) : null;
+  }
+  // Fechas: número de Excel, dd/mm/aaaa, dd-mm-aa, aaaa-mm-dd (con o sin hora). Siempre día primero.
+  function parseDate(v) {
+    if (v == null || v === '') return null;
+    if (typeof v === 'number' && v >= 19000101 && v <= 21001231) return parseDate(String(v));
+    if (typeof v === 'number') {
+      if (v < 20000 || v > 80000) return null;
+      var t = new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 864e5);
+      return t.getUTCFullYear() + '-' + pad(t.getUTCMonth() + 1) + '-' + pad(t.getUTCDate());
+    }
+    var s = String(v).trim(), x;
+    if ((x = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/))) return ymd(+x[1], +x[2], +x[3]);
+    if ((x = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/))) return ymd(+x[3], +x[2], +x[1]);
+    if (/^\d{5}(\.\d+)?$/.test(s)) return parseDate(Number(s));
+    if ((x = s.match(/^(19|20)(\d{2})(\d{2})(\d{2})$/))) return ymd(+(x[1] + x[2]), +x[3], +x[4]);
+    if ((x = s.match(/^(\d{2})(\d{2})(\d{4})$/))) return ymd(+x[3], +x[2], +x[1]);
+    return null;
+  }
+
+  var FIELDS = [
+    { id: 'sku', t: 'SKU / modelo', req: true, re: [/^sku$/, /sku/, /^(cod|codigo|cod\.?\s?art|articulo|modelo)\b/, /codigo|modelo/] },
+    { id: 'fecha', t: 'Fecha del último ingreso', req: true, re: [/fecha.*(ingreso|entrada|compra)/, /(ingreso|entrada).*fecha/, /fecha/] },
+    { id: 'stock', t: 'Stock total', req: true, re: [/^stock( total| actual)?$/, /stock/, /existencia|saldo|disponible/] },
+    { id: 'ingreso', t: 'Cantidad del último ingreso', req: true, re: [/(cant|cantidad|unidades|uds).*(ingres|entr|recib|compra)/, /(ingres|entr|recib)(o|ada|ido)?\b(?!.*fecha)/, /^(cant|cantidad)/] },
+    { id: 'costo', t: 'Costo en dólares', req: true, re: [/costo.*(usd|u\$s|dolar|us)/, /costo|cost/] },
+    { id: 'nombre', t: 'Nombre (opcional)', req: false, re: [/nombre|descripcion|detalle|producto|titulo/] }
+  ];
+  var pending = null;
+  // Columnas del Excel que baja el sistema. Si están, se carga directo sin preguntar.
+  var PRESET = { sku: 'CODIGO', stock: 'STOCK', fecha: 'DFEC', ingreso: 'DING', costo: 'COSTO2' };
+  function presetMap(table) {
+    for (var i = 0; i < Math.min(20, table.length); i++) {
+      var h = table[i].map(function (x) { return norm(x).toUpperCase(); }), map = { nombre: -1 }, ok = true;
+      Object.keys(PRESET).forEach(function (k) { map[k] = h.indexOf(PRESET[k]); if (map[k] < 0) ok = false; });
+      if (!ok) continue;
+      for (var j = 0; j < h.length; j++) if (/^(DESCRIPCION|DESCRIP|DESCRI|DETALLE|NOMBRE|DESC)\b/.test(h[j])) { map.nombre = j; break; }
+      return { hi: i, map: map };
+    }
+    return null;
+  }
+  function guessMap(head) {
+    var used = {}, map = {};
+    FIELDS.forEach(function (f) {
+      map[f.id] = -1;
+      for (var a = 0; a < f.re.length && map[f.id] < 0; a++)
+        for (var i = 0; i < head.length; i++) if (!used[i] && head[i] && f.re[a].test(head[i])) { map[f.id] = i; used[i] = 1; break; }
+    });
+    return map;
+  }
+  function headerRow(table) {
+    // La fila de títulos es la primera (de las 10 primeras) con más celdas de texto reconocibles.
+    var best = 0, score = -1;
+    for (var i = 0; i < Math.min(10, table.length); i++) {
+      var h = table[i].map(norm), sc = 0, mp = guessMap(h);
+      FIELDS.forEach(function (f) { if (mp[f.id] > -1) sc++; });
+      if (sc > score) { score = sc; best = i; }
+    }
+    return best;
+  }
+  function openMapping(table, fileName) {
+    if (table.length < 2) { msg('importMsg', 'El archivo no tiene filas para importar.', true); return; }
+    var hi = headerRow(table), head = table[hi].map(function (x) { return String(x == null ? '' : x).trim(); });
+    var sig = head.map(norm).join('|'), map = (saved.maps && saved.maps[sig]) || guessMap(head.map(norm));
+    pending = { table: table, hi: hi, head: head, sig: sig, fileName: fileName };
+    var sample = table.slice(hi + 1, hi + 4);
+    dlg('¿Qué columna es cada dato?',
+      '<p class="warn">Archivo “' + esc(fileName) + '”: ' + (table.length - hi - 1) + ' filas. Revisá que cada dato apunte a la columna correcta. La próxima vez que cargues un archivo con las mismas columnas se acuerda solo.</p>' +
+      '<div class="map">' + FIELDS.map(function (f) {
+        return '<label>' + f.t + '<select data-map="' + f.id + '"><option value="-1">' + (f.req ? '— elegir —' : '— no hay —') + '</option>' + head.map(function (h, i) {
+          return '<option value="' + i + '"' + (map[f.id] === i ? ' selected' : '') + '>' + esc(h || 'Columna ' + (i + 1)) + '</option>';
+        }).join('') + '</select></label>';
+      }).join('') + '</div>' +
+      '<p class="warn" style="margin-bottom:4px">Primeras filas del archivo:</p><div class="scroll" id="mapPrev"></div>' +
+      '<p class="bad" id="mapErr"></p>' +
+      '<div class="row"><button type="button" class="btn" data-close="1">Cancelar</button><button type="button" class="btn primary" data-map-go="1">Cargar y reemplazar el archivo anterior</button></div>', true);
+    drawPreview();
+  }
+  function drawPreview() {
+    if (!pending || !$('mapPrev')) return;
+    var fi = Number((document.querySelector('[data-map="fecha"]') || {}).value), head = pending.head;
+    var sample = pending.table.slice(pending.hi + 1, pending.hi + 4);
+    $('mapPrev').innerHTML = '<table><tr>' + head.map(function (h, i) { return '<th>' + esc(h || 'Columna ' + (i + 1)) + '</th>'; }).join('') + '</tr>' +
+      sample.map(function (r) { return '<tr>' + head.map(function (_, i) {
+        var v = r[i] == null ? '' : r[i];
+        if (i === fi && v !== '') { var d = parseDate(v); v = d ? dmy(d) : v + ' (no se entiende como fecha)'; }
+        return '<td>' + esc(v) + '</td>';
+      }).join('') + '</tr>'; }).join('') + '</table>';
+  }
+  $('dlg').addEventListener('change', function (e) { if (e.target.getAttribute && e.target.getAttribute('data-map')) drawPreview(); });
+  async function confirmImport() {
+    if (!pending) return;
+    var map = {};
+    Array.prototype.forEach.call(document.querySelectorAll('[data-map]'), function (s) { map[s.getAttribute('data-map')] = Number(s.value); });
+    var miss = FIELDS.filter(function (f) { return f.req && map[f.id] < 0; });
+    if (miss.length) { $('mapErr').textContent = 'Falta elegir: ' + miss.map(function (f) { return f.t; }).join(', ') + '.'; return; }
+    var b = buildSys(pending.table, pending.hi, map);
+    if (!b.rows.length) { $('mapErr').textContent = 'No quedó ninguna fila con SKU.'; return; }
+    if (b.badDates > b.rows.length / 2) { $('mapErr').textContent = 'No pude leer la fecha en ' + b.badDates + ' filas. ¿Elegiste bien la columna de fecha?'; return; }
+    saved.maps = saved.maps || {}; saved.maps[pending.sig] = map; saveLocal();
+    var p = pending; pending = null;
+    await saveSys(b, p.fileName);
+  }
+  function buildSys(table, hi, map) {
+    var by = {}, skipped = 0, badDates = 0, badNums = 0;
+    table.slice(hi + 1).forEach(function (row) {
+      var sku = String(row[map.sku] == null ? '' : row[map.sku]).trim();
+      if (!sku) { skipped++; return; }
+      var fecha = parseDate(row[map.fecha]);
+      if (row[map.fecha] != null && String(row[map.fecha]).trim() !== '' && !fecha) badDates++;
+      var st = parseNum(row[map.stock]), ing = parseNum(row[map.ingreso]), co = parseNum(row[map.costo]);
+      if ([row[map.stock], row[map.ingreso], row[map.costo]].some(function (v, i) { return v != null && String(v).trim() !== '' && isNaN([st, ing, co][i]); })) badNums++;
+      var rec = { sku: sku, nombre: map.nombre > -1 ? String(row[map.nombre] == null ? '' : row[map.nombre]).trim() : '', fecha: fecha,
+        stock: isNaN(st) ? null : Math.max(0, Math.round(st)), ingreso: isNaN(ing) ? null : Math.max(0, Math.round(ing)), costo: isNaN(co) ? null : co };
+      var k = K(sku), prev = by[k];
+      // Si un modelo aparece varias veces, vale el ingreso más reciente (sumando las filas de esa misma fecha).
+      if (!prev || (rec.fecha || '') > (prev.fecha || '')) by[k] = rec;
+      else if ((rec.fecha || '') === (prev.fecha || '')) {
+        prev.ingreso = (prev.ingreso || 0) + (rec.ingreso || 0);
+        if (rec.stock != null) prev.stock = rec.stock;
+        if (rec.costo != null) prev.costo = rec.costo;
+        if (!prev.nombre) prev.nombre = rec.nombre;
+      }
+    });
+    return { rows: Object.keys(by).map(function (k) { return by[k]; }), skipped: skipped, badDates: badDates, badNums: badNums };
+  }
+  async function saveSys(b, fileName) {
+    var rows = b.rows, skipped = b.skipped, badDates = b.badDates, badNums = b.badNums, p = { fileName: fileName };
+    var note = (skipped ? ', ' + skipped + ' filas sin SKU omitidas' : '') + (badDates ? ', ' + badDates + ' con fecha ilegible (quedan como “Sin fecha”)' : '') + (badNums ? ', ' + badNums + ' con algún número ilegible' : '');
+    if (mode !== 'live') {
+      state.sys = {}; rows.forEach(function (r) { state.sys[K(r.sku)] = r; });
+      state.sysMeta = { fileName: p.fileName, uploadedAt: new Date().toISOString() };
+      state.fecha = 'ultima'; closeDlg(); msg('importMsg', 'Listo: ' + rows.length + ' modelos cargados' + note + ' (solo en esta pantalla de ejemplo).', false); render(); return;
+    }
+    dlg('Cargando archivo', '<p>Guardando ' + rows.length + ' modelos…</p>');
+    var j;
+    try { j = await postJson('/api/system', { fileName: p.fileName, rows: rows }); } catch (e) { j = { error: 'No se pudo conectar con el panel.' }; }
+    if (j.error) { dlg('Cargando archivo', '<p class="bad">' + esc(j.error) + '</p>' + CLOSE); return; }
+    closeDlg();
+    state.fecha = 'ultima';
+    await reloadLive();
+    msg('importMsg', 'Listo: ' + rows.length + ' modelos cargados' + note + '.', false);
+    render();
+  }
+
+  var XLSX_URL = '/vendor/xlsx.full.min.js'; // SheetJS 0.18.5, solo se carga al abrir un Excel
+  function loadXlsx() {
+    return new Promise(function (ok, fail) {
+      if (window.XLSX) return ok(window.XLSX);
+      var s = document.createElement('script'); s.src = XLSX_URL;
+      s.onload = function () { ok(window.XLSX); }; s.onerror = function () { fail(new Error('No se pudo cargar el lector de Excel. Probá guardar el archivo como CSV.')); };
+      document.head.appendChild(s);
+    });
+  }
+  $('file').addEventListener('change', async function (e) {
+    var f = e.target.files && e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    msg('importMsg', 'Leyendo “' + f.name + '”…', false);
+    try {
+      var table;
+      if (/\.xlsx?$/i.test(f.name)) {
+        var X = await loadXlsx(), wb = X.read(await f.arrayBuffer(), { type: 'array' });
+        var ws = wb.Sheets[wb.SheetNames[0]];
+        table = X.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' }).filter(function (r) { return r.some(function (c) { return String(c).trim() !== ''; }); });
+      } else {
+        var t = await f.text();
+        if (t.indexOf('\ufffd') > -1) t = new TextDecoder('windows-1252').decode(await f.arrayBuffer());
+        table = csvTable(t);
+      }
+      msg('importMsg', '', false);
+      var pre = presetMap(table);
+      if (pre) {
+        var b = buildSys(table, pre.hi, pre.map);
+        if (b.rows.length && b.badDates <= b.rows.length / 2) { await saveSys(b, f.name); return; }
+        msg('importMsg', 'Encontré las columnas CODIGO, STOCK, DFEC, DING y COSTO2, pero no pude leer las fechas de DFEC. Revisá las columnas.', true);
+      }
+      openMapping(table, f.name);
+    } catch (err) { msg('importMsg', err.message || 'No pude leer el archivo.', true); }
+  });
+  $('demoFile').addEventListener('click', function () { openMapping(csvTable(DEMO_FILE), 'ejemplo.csv'); });
+
+  /* ---------- Mercado Libre: actualizar ---------- */
+  function progressText(p) {
+    if (p.phase === 'ids') return 'Buscando los modelos en Mercado Libre… ' + p.skusDone + ' de ' + p.skusTotal;
+    if (p.phase === 'items') return 'Leyendo stock, precios, comisiones y envíos… tanda ' + Math.min(p.chunk + 1, p.totalChunks) + ' de ' + p.totalChunks;
+    return 'Terminando…';
+  }
+  async function reloadLive() {
+    var r = await fetch('/api/data', { credentials: 'same-origin' });
+    var d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'No se pudieron leer los datos.');
+    applyLive(d);
+  }
+  function applyLive(d) {
+    mode = 'live'; state.error = null;
+    state.ml = d.rows || [];
+    state.skuAt = d.skuAt || {};
+    state.conn = { connected: d.connected, updatedAt: d.updatedAt };
+    state.sys = {}; (d.sys || []).forEach(function (s) { state.sys[K(s.sku)] = s; });
+    state.sysMeta = d.sysMeta || null;
+    if (d.settings) { ['tc', 'iva', 'iibb', 'min'].forEach(function (k) { if (typeof d.settings[k] === 'number') state.set[k] = d.settings[k]; }); showSettings(); }
+  }
+  $('btnSync').addEventListener('click', async function () {
+    if (state.syncing) return;
+    var skus = visibleSkus();
+    if (!skus.length) return;
+    state.syncing = true; $('syncMsg').dataset.keep = '1'; chrome();
+    var restart = !state.resume;
+    try {
+      for (;;) {
+        var r = await fetch('/api/sync', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(restart ? { restart: true, skus: skus } : { restart: false }) });
+        restart = false;
+        var d = await r.json().catch(function () { return {}; });
+        if (!r.ok) throw new Error(d.error || ('Error ' + r.status));
+        msg('syncMsg', progressText(d.progress), false);
+        if (d.finished) break;
+      }
+      await reloadLive();
+      state.resume = false;
+      msg('syncMsg', 'Listo: ' + skus.length + ' modelos actualizados desde Mercado Libre.', false);
+    } catch (e) {
+      state.resume = true;
+      msg('syncMsg', e.message + ' Tocá “Reintentar” para seguir donde quedó.', true);
+    }
+    state.syncing = false; setTimeout(function () { delete $('syncMsg').dataset.keep; }, 8000); render();
+  });
+  $('btnLogout').addEventListener('click', async function () {
+    try { await fetch('/api/session', { method: 'DELETE', credentials: 'same-origin' }); } catch (e) {}
+    location.href = '/';
+  });
+
+  /* ---------- Entrada con contraseña ---------- */
+  $('loginForm').addEventListener('submit', async function (e) {
+    e.preventDefault(); $('loginErr').textContent = '';
+    try {
+      var r = await fetch('/api/session', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: $('pw').value }) });
+      var d = await r.json().catch(function () { return {}; });
+      if (!r.ok) throw new Error(d.error || 'No se pudo entrar.');
+      $('pw').value = ''; $('login').hidden = true; boot();
+    } catch (err) { $('loginErr').textContent = err.message; }
+  });
+
+  /* ---------- Inicio ---------- */
+  async function boot() {
+    var status = 0, d = null;
+    try { var r = await fetch('/api/data', { credentials: 'same-origin' }); status = r.status; d = await r.json().catch(function () { return null; }); } catch (e) { status = 0; }
+    if (status === 401) { $('login').hidden = false; $('app').hidden = true; $('pw').focus(); return; }
+    $('app').hidden = false;
+    if (status === 200 && d) applyLive(d);
+    else if (status >= 500 || (status >= 400 && status !== 404)) { mode = 'live'; state.conn = { connected: false }; state.error = (d && d.error) || 'El servidor no pudo responder.'; }
+    else { mode = 'demo'; var dd = demoData(); state.ml = dd.ml; state.skuAt = dd.skuAt; dd.sys.forEach(function (s) { state.sys[K(s.sku)] = s; }); showSettings(); }
+    var qs = new URLSearchParams(location.search);
+    if (qs.get('ml_error')) state.error = qs.get('ml_error');
+    if (qs.get('conectado')) { $('syncMsg').dataset.keep = '1'; msg('syncMsg', 'Cuenta conectada. Elegí la fecha de ingreso y tocá “Actualizar”.', false); }
+    if (qs.has('ml_error') || qs.has('conectado')) history.replaceState(null, '', location.pathname);
+    showSettings();
+    render();
+  }
+  boot();
+})();
+</script>
+</body>
+</html>

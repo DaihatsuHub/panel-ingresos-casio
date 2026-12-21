@@ -1,0 +1,1006 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Panel de márgenes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: cabecera, franja de datos, resumen en columnas, filtros por alerta y una tabla ancha con la primera columna fija. */
+:root {
+  --bg: #EDF2FC;
+  --surface: #FFFFFF;
+  --ink: #14202B;
+  --muted: #586774;
+  --line: #D3DDF0;
+  --soft: #E6EDFB;
+  --accent: #2B4FC4;
+  --accent-ink: #FFFFFF;
+  --good: #157347;
+  --warn: #9A5B05;
+  --bad: #B3261E;
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1318; --surface: #151C23; --ink: #E5EBF0; --muted: #98A6B3; --line: #2A3640; --soft: #1C252E;
+    --accent: #8BA5FF; --accent-ink: #0E1318; --good: #5FD08F; --warn: #F2B861; --bad: #FF8F86;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1318; --surface: #151C23; --ink: #E5EBF0; --muted: #98A6B3; --line: #2A3640; --soft: #1C252E;
+  --accent: #8BA5FF; --accent-ink: #0E1318; --good: #5FD08F; --warn: #F2B861; --bad: #FF8F86;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.5;
+  padding-block: 24px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+h1 { font-family: var(--font-display); font-weight: 600; font-size: 28px; line-height: 1.15; margin: 0; text-wrap: balance; }
+.lead { color: var(--muted); margin: 4px 0 0; max-width: 62ch; }
+
+.banner { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: grid; gap: 10px; }
+.banner-top { display: flex; gap: 10px 12px; align-items: flex-start; flex-wrap: wrap; }
+.banner-top p { margin: 0; flex: 1 1 320px; min-width: 0; }
+.ex { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--warn); border: 1px solid currentColor; border-radius: 4px; padding: 1px 6px; white-space: nowrap; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn { font: 600 13px var(--font-body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; cursor: pointer; display: inline-flex; align-items: center; }
+.btn:hover { background: var(--soft); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn:focus-visible, .btn:focus-within, .chip:focus-visible, .thb:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.hint { color: var(--muted); font-size: 12px; margin: 0; }
+tr.grp td { background: var(--surface); border-bottom: 1px solid var(--line); }
+tr.grp td.gnote { text-align: left; color: var(--muted); font-size: 12.5px; }
+tr.opt td { background: color-mix(in srgb, var(--surface) 55%, var(--bg)); }
+tr.opt td:first-child { box-shadow: inset 3px 0 0 var(--line); padding-left: 22px; }
+.tgl { font: 600 14px var(--font-body); width: 24px; height: 24px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); cursor: pointer; margin-right: 8px; vertical-align: middle; line-height: 1; padding: 0; }
+.tgl[aria-expanded="true"] { background: var(--ink); color: var(--bg); }
+.optname { font-weight: 600; }
+.btn-edit { font: 600 11px var(--font-body); color: var(--accent); background: transparent; border: 1px solid var(--accent); border-radius: 5px; padding: 1px 7px; margin-left: 6px; cursor: pointer; }
+.btn-edit:hover { background: var(--accent); color: var(--bg); }
+#applyDlg input.qty { width: 100%; box-sizing: border-box; font: 500 15px var(--font-mono); background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin: 6px 0 10px; }
+.btn-apply { font: 600 11px var(--font-body); color: var(--accent); background: transparent; border: 1px solid var(--accent); border-radius: 5px; padding: 2px 8px; margin-left: 6px; cursor: pointer; }
+.btn-apply:hover { background: var(--accent); color: var(--bg); }
+#applyDlg { max-width: 460px; width: calc(100% - 32px); border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); padding: 20px; font-family: var(--font-body); }
+#applyDlg::backdrop { background: rgba(0, 0, 0, .45); }
+#applyDlg h3 { margin: 0 0 10px; font-size: 16px; }
+#applyDlg table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 13px; }
+#applyDlg td { padding: 5px 0; border-bottom: 1px solid var(--line); }
+#applyDlg td:last-child { text-align: right; font-family: var(--font-mono); }
+#applyDlg label.opt { display: flex; gap: 10px; align-items: flex-start; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; margin: 0 0 8px; cursor: pointer; font-size: 13px; }
+#applyDlg label.opt.off { opacity: .6; cursor: default; }
+#applyDlg label.opt input { margin-top: 3px; }
+#applyDlg .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+#applyDlg .sub.no { color: var(--bad); }
+#applyDlg .warn { font-size: 12.5px; color: var(--muted); margin: 0 0 14px; }
+#applyDlg .bad { color: var(--bad); font-size: 13.5px; margin: 0 0 14px; }
+#applyDlg .good { color: var(--good); font-size: 13.5px; margin: 0 0 14px; }
+#applyDlg .row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.msg { margin: 0; min-height: 1.5em; font-size: 13px; color: var(--good); }
+.msg.err { color: var(--bad); }
+
+.settings { display: flex; gap: 16px 28px; flex-wrap: wrap; align-items: flex-start; }
+.field { display: grid; gap: 4px; }
+.field label { font-size: 12px; font-weight: 600; }
+.field .in { display: flex; align-items: center; gap: 6px; }
+.field input { width: 84px; font: 500 14px var(--font-mono); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; text-align: right; }
+.field small { color: var(--muted); font-size: 12px; max-width: 34ch; }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px 24px; padding-block: 4px 18px; border-bottom: 1px solid var(--line); }
+.stat dt { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.stat dd { margin: 2px 0 0; font-family: var(--font-display); font-weight: 600; font-size: 24px; font-variant-numeric: tabular-nums; }
+.stat dd small { font: 400 12px var(--font-body); color: var(--muted); margin-left: 4px; }
+
+.bar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.chip { font: 500 13px var(--font-body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.chip b { font: 500 12px var(--font-mono); color: var(--muted); }
+.chip.key { border-color: var(--accent); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.chip[aria-pressed="true"] b { color: inherit; }
+.chip[data-zero="1"] { color: var(--muted); }
+.search { font: 400 14px var(--font-body); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; width: min(100%, 260px); }
+
+.tablewrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 1120px; }
+th, td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: middle; white-space: nowrap; }
+th { padding-block: 8px; vertical-align: bottom; background: var(--surface); }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: var(--soft); }
+th:first-child, td:first-child { position: sticky; left: 0; text-align: left; background: var(--surface); z-index: 1; box-shadow: 1px 0 0 var(--line); }
+tbody tr:hover td:first-child { background: var(--soft); }
+.l, th.l, td.l { text-align: left; }
+.thb { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; gap: 1px; align-items: flex-end; width: 100%; }
+th.l .thb { align-items: flex-start; }
+.thb .src { font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.thb .src.sys { color: var(--accent); }
+.thb .lb { font-size: 12px; font-weight: 600; color: var(--ink); }
+th[aria-sort="ascending"] .lb::after { content: " ↑"; }
+th[aria-sort="descending"] .lb::after { content: " ↓"; }
+td { font-variant-numeric: tabular-nums; }
+.sku { font-family: var(--font-mono); font-size: 12px; font-weight: 500; }
+.nm { color: var(--muted); font-size: 12px; max-width: 24ch; overflow: hidden; text-overflow: ellipsis; }
+.s2 { display: block; color: var(--muted); font-size: 11px; }
+.na { color: var(--muted); }
+input.hip { width: 108px; font: 500 13px var(--font-mono); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; text-align: right; }
+input.hip::placeholder { color: var(--muted); opacity: .7; }
+input.hip::-webkit-outer-spin-button, input.hip::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input.hip { -moz-appearance: textfield; }
+.pill { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 4px; padding: 1px 7px; }
+.pill.good { color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); }
+.pill.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); }
+.pill.bad { color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); }
+.pill.mute { color: var(--muted); background: var(--soft); }
+.pill.info { color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, transparent); }
+.mg-good { color: var(--good); font-weight: 600; }
+.mg-warn { color: var(--warn); font-weight: 600; }
+.mg-bad { color: var(--bad); font-weight: 600; }
+.tags { display: flex; gap: 4px; justify-content: flex-start; }
+.empty { text-align: center; color: var(--muted); padding: 28px 12px; white-space: normal; }
+.foot { color: var(--muted); font-size: 12px; display: grid; gap: 4px; max-width: 90ch; }
+.foot p { margin: 0; }
+@media (prefers-reduced-motion: no-preference) { .btn, .chip { transition: background-color .15s, filter .15s; } }
+@media (max-width: 520px) { h1 { font-size: 24px; } .stat dd { font-size: 21px; } }
+
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+.tag { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; border: 1px solid currentColor; border-radius: 4px; padding: 1px 6px; white-space: nowrap; }
+.tag.ok { color: var(--good); }
+.tag.off { color: var(--warn); }
+.tag.demo { color: var(--warn); }
+a.btn { text-decoration: none; }
+.login { position: fixed; inset: 0; background: var(--bg); display: grid; place-items: center; padding: 16px; z-index: 50; }
+.login form { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 24px; width: min(100%, 360px); display: grid; gap: 14px; }
+.login h2 { font-family: var(--font-display); font-size: 22px; margin: 0; }
+.login input { font: 400 15px var(--font-body); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 9px 10px; width: 100%; }
+.login .err { color: var(--bad); min-height: 1.4em; margin: 0; font-size: 13px; }
+.s2 a { color: inherit; }
+.sku.none { color: var(--bad); }
+select.colf { margin-top: 4px; font: 500 12px var(--font-body); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 3px 4px; max-width: 156px; }
+.solapas { display: flex; gap: 4px; background: #1E3FAE; margin-top: -24px; box-shadow: 0 0 0 100vmax #1E3FAE; clip-path: inset(0 -100vmax); }
+.solapas a { font-weight: 600; font-size: 14px; color: #D5E0FF; text-decoration: none; padding: 13px 14px 11px; border-bottom: 3px solid transparent; }
+.solapas a:hover { color: #fff; }
+.solapas a[aria-current] { color: #fff; border-bottom-color: #fff; }
+.solapas a:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+</style>
+</head>
+<body>
+<div class="login" id="login" hidden>
+  <form id="loginForm">
+    <h2>Panel de márgenes</h2>
+    <div class="field">
+      <label for="pw">Contraseña</label>
+      <input id="pw" type="password" autocomplete="current-password" required>
+    </div>
+    <p class="err" id="loginErr" role="alert"></p>
+    <button class="btn primary" type="submit" style="justify-content:center">Entrar</button>
+  </form>
+</div>
+
+<div class="wrap" id="app">
+  <nav class="solapas" aria-label="Paneles"><a href="/">Panel principal</a><a href="/margenes.html" aria-current="page">Márgenes</a><a href="/casio.html">Ingreso Casio</a></nav>
+  <header>
+    <h1>Panel de márgenes</h1>
+    <p class="lead">Qué está publicado en Mercado Libre, a qué precio y cuánto te deja cada venta.</p>
+  </header>
+
+  <section class="banner" aria-label="Origen de los datos">
+    <div class="banner-top">
+      <span class="tag demo" id="tag">Datos de ejemplo</span>
+      <p id="bannerText"></p>
+    </div>
+    <div class="actions">
+      <a class="btn primary" id="btnConnect" href="/api/ml-login" hidden>Conectar con Mercado Libre</a>
+      <button type="button" class="btn primary" id="btnSync" hidden>Actualizar desde Mercado Libre</button>
+      <label class="btn" for="csv">Cargar CSV del sistema<input class="file" type="file" id="csv" accept=".csv,text/csv,text/plain"></label>
+      <button type="button" class="btn" id="demoCsv" hidden>Probar con un CSV de ejemplo</button>
+      <button type="button" class="btn" id="reset" hidden>Volver a los datos de ejemplo</button>
+      <a class="btn" id="btnReconnect" href="/api/ml-login" hidden title="Volvé a autorizar la cuenta, por ejemplo después de darle a la app permiso para modificar promociones">Reconectar cuenta</a>
+      <button type="button" class="btn" id="btnLogout" hidden>Cerrar sesión</button>
+    </div>
+    <p class="msg" id="syncMsg" role="status" aria-live="polite"></p>
+    <p class="msg" id="importMsg" role="status" aria-live="polite"></p>
+    <p class="hint" id="sysInfo"></p>
+    <p class="hint">Columnas del CSV: sku, stock, costo en dólares, y opcional nombre. Acepta punto y coma o coma como separador, y decimales con coma. Cada carga reemplaza a la anterior. El panel trae de Mercado Libre solo las publicaciones de los SKU de este archivo.</p>
+  </section>
+
+  <section class="settings" aria-label="Reglas de cálculo">
+    <div class="field">
+      <label for="min">Margen mínimo aceptable</label>
+      <div class="in"><input id="min" type="number" inputmode="decimal" min="0" max="90" step="0.5" value="15"><span>%</span></div>
+      <small>Sobre el costo de la mercadería. Por debajo de este margen la publicación queda marcada.</small>
+    </div>
+    <div class="field">
+      <label for="tc">Tipo de cambio</label>
+      <div class="in"><span>$</span><input id="tc" type="number" inputmode="decimal" min="1" step="1" value="1450"><span>por USD</span></div>
+      <small>Convierte el costo en dólares del sistema a pesos. Cambialo cuando quieras.</small>
+    </div>
+    <div class="field">
+      <label for="iva">IVA</label>
+      <div class="in"><input id="iva" type="number" inputmode="decimal" min="0" max="90" step="0.5" value="21"><span>%</span></div>
+      <small>Se toma como incluido en el precio publicado.</small>
+    </div>
+    <div class="field">
+      <label for="iibb">Ingresos brutos</label>
+      <div class="in"><input id="iibb" type="number" inputmode="decimal" min="0" max="90" step="0.5" value="5"><span>%</span></div>
+      <small>Se calcula sobre el precio sin IVA.</small>
+    </div>
+  </section>
+
+  <dl class="stats" id="stats"></dl>
+
+  <div class="bar">
+    <div class="chips" id="chips" role="group" aria-label="Filtrar por alerta"></div>
+    <input class="search" id="q" type="search" placeholder="Buscar SKU o producto" aria-label="Buscar por SKU o producto">
+  </div>
+
+  <div class="tablewrap">
+    <table aria-label="Publicaciones, stock y márgenes">
+      <thead id="thead"></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="foot">
+    <p id="count"></p>
+    <p><b>Sistema</b>: lo cargás vos desde tu sistema. <b>ML</b>: sale de Mercado Libre. <b>Calculado</b>: lo resuelve el panel. <b>Simulación</b>: lo escribís vos.</p>
+    <p>Al precio de venta se le resta el IVA, los ingresos brutos, la comisión por venta, la comisión por cuotas y el envío. Ese resultado se divide por el costo de la mercadería en pesos (USD × tipo de cambio) y se resta 1: es el margen sobre el costo. Si queda $ 135 y la mercadería costó $ 100, el margen es 35%. Las dos comisiones se muestran sin IVA: la que informa Mercado Libre se divide por 1,21 (un 16% queda en 13,22%).</p>
+    <p>Precio hipotético: escribí un precio en cualquier fila y el margen hipotético se recalcula con las comisiones por venta y por cuotas de esa publicación, el mismo envío, el IVA y los ingresos brutos. Los precios que escribas quedan guardados en este navegador.</p>
+    <p>El IVA es el que está incluido en el precio publicado (precio − precio ÷ 1,21). Ingresos brutos se calcula sobre el precio sin IVA.</p>
+  </div>
+</div>
+
+<dialog id="applyDlg" aria-labelledby="applyTitle"><h3 id="applyTitle">Aplicar precio en una promoción</h3><div id="applyBody"></div></dialog>
+<script>
+(function () {
+  function P(sku, nombre, estado, ventas, stock, costo, pct, fijo, envio, precio) {
+    return { sku: sku, nombre: nombre, estado: estado, ventas: ventas, stock: stock, costo: costo, pct: pct, fijo: fijo, envio: envio, precio: precio };
+  }
+  var SAMPLE = [
+    P('AUR-BT20', 'Auriculares Bluetooth BT-20', 'activa', 86, 140, 7450, .14, 0, 3200, 19900),
+    P('CAB-UC2M', 'Cable USB-C 2 m trenzado', 'activa', 214, 620, 1380, .13, 1115, 0, 5990),
+    P('SOP-CAR01', 'Soporte de celular para auto', 'activa', 58, 95, 3900, .14, 1115, 0, 9490),
+    P('LIN-LED5', 'Linterna LED recargable', 'activa', 37, 52, 6200, .14, 0, 3200, 13900),
+    P('PAR-BT360', 'Parlante Bluetooth 360', 'activa', 41, 33, 21800, .15, 0, 4800, 36900),
+    P('CAM-WIFI2', 'Cámara IP WiFi 2 MP', 'activa', 29, 48, 17200, .15, 0, 4300, 27500),
+    P('TEC-MEC87', 'Teclado mecánico 87 teclas', 'activa', 18, 26, 29500, .15, 0, 5200, 42000),
+    P('MOU-GAM6', 'Mouse gamer 6 botones', 'activa', 63, 110, 6900, .14, 0, 3200, 15900),
+    P('CAR-PD20', 'Cargador rápido PD 20 W', 'activa', 172, 280, 3100, .13, 1115, 0, 8900),
+    P('PWB-10K', 'Power bank 10.000 mAh', 'activa', 49, 70, 12400, .15, 0, 3800, 21900),
+    P('FUN-S23', 'Funda de silicona S23', 'activa', 120, 390, 980, .13, 1115, 0, 3490),
+    P('VID-TEM14', 'Vidrio templado iPhone 14', 'activa', 95, 260, 520, .13, 1115, 0, 2990),
+    P('LAM-ESC3', 'Lámpara de escritorio LED', 'activa', 22, 40, 9800, .14, 0, 3800, 17900),
+    P('HUB-USB4', 'Hub USB 4 puertos', 'activa', 34, 85, 4300, .14, 1115, 0, 8900),
+    P('MOC-18', 'Mochila antirrobo 18 L', 'activa', 16, 38, 18500, .15, 0, 4800, 25900),
+    P('REL-SW5', 'Reloj smartwatch SW-5', 'activa', 31, 0, 24800, .15, 0, 4800, 38900),
+    P('TRI-ALU150', 'Trípode de aluminio 1,5 m', 'pausada', 6, 24, 11200, .14, 0, 4300, 21900),
+    P('BAL-DIG50', 'Balanza digital de cocina 5 kg', 'pausada', 9, 60, 3800, .14, 1115, 0, 8400),
+    P('AUR-GAM7', 'Auriculares gamer 7.1', 'activa', 0, 44, 14800, .15, 0, 4300, 31900),
+    P('CAB-HDMI3', 'Cable HDMI 3 m 4K', 'activa', 77, 150, 2100, .13, 1115, 0, 6200),
+    P('ADA-OTG', 'Adaptador USB-C a USB (OTG)', 'activa', 2, 300, 680, .13, 1115, 0, 2500),
+    P('LUZ-NOC4', 'Luz nocturna con sensor', 'activa', 12, 18, 2900, .13, 1115, 0, 6900),
+    P('PAN-SOL20', 'Panel solar portátil 20 W', 'pausada', 0, 12, 31000, .15, 0, 5200, 45900),
+    P('SOR-FIT3', 'Banda elástica fitness x3', 'sin publicar', 0, 120, 2400, null, null, null, null),
+    P('BOT-TER1', 'Botella térmica 1 L', 'sin publicar', 0, 85, 5600, null, null, null, null),
+    P('CAR-INA10', 'Cargador inalámbrico 10 W', 'sin publicar', 0, 64, 6900, null, null, null, null)
+  ];
+  function demoData() {
+    var ml = [], sys = {};
+    SAMPLE.forEach(function (r) {
+      var k = r.sku.toUpperCase();
+      sys[k] = { sku: r.sku, nombre: r.nombre, stock: r.stock, costo: Math.round(r.costo / 1450 * 100) / 100 };
+      if (r.estado !== 'sin publicar') {
+        var n = ml.length, cu = [{ c: '6', p: 0.05 }, { c: '3', p: 0.03 }, { c: '0', p: 0 }, { c: '3-12', p: 0.04 }][n % 4];
+        var promo = n % 5 === 2, final = promo ? Math.round(r.precio * 0.88 / 10) * 10 : r.precio;
+        ml.push({ key: r.sku, sku: r.sku, nombre: r.nombre, estado: r.estado, ventas: r.ventas, pctVenta: r.pct, pctCuotas: cu.p, cuotas: cu.c, fijo: r.fijo, envio: r.envio, precio: final, precioLista: promo ? r.precio : null, promo: promo });
+      }
+    });
+    return { ml: ml, sys: sys };
+  }
+  var DEMO_CSV = 'sku;nombre;stock;costo_usd\n' +
+    'AUR-BT20;Auriculares Bluetooth BT-20;118;5,65\n' +
+    'MOC-18;Mochila antirrobo 18 L;38;12,00\n' +
+    'TEC-MEC87;Teclado mecánico 87 teclas;26;19,50\n' +
+    'REL-SW5;Reloj smartwatch SW-5;60;17,10\n' +
+    'SOR-FIT3;;120;1,65\n' +
+    'CAR-INA10;;64;4,75\n' +
+    'SET-LIM8;Set de limpieza para pantallas;200;1,30\n' +
+    'FUN-A54;Funda de silicona A54;310;0,70';
+
+  var ORDER = ['perdida', 'bajo', 'sinsku', 'sinsis', 'sinpub', 'pausada', 'sinstock', 'sinrot'];
+  var FLAG = {
+    perdida: { t: 'Pérdida', c: 'bad' },
+    bajo: { t: 'Margen bajo', c: 'warn' },
+    sinsku: { t: 'Sin SKU en ML', c: 'bad' },
+    sinsis: { t: 'Falta en el sistema', c: 'warn' },
+    sinpub: { t: 'Sin publicar', c: 'info' },
+    pausada: { t: 'Pausada con stock', c: 'warn' },
+    sinstock: { t: 'Activa sin stock', c: 'warn' },
+    sinrot: { t: 'Sin ventas', c: 'mute' }
+  };
+  var FILTERS = [
+    { id: 'todas', t: 'Todas' },
+    { id: 'pausada', t: 'Pausadas con stock', key: true },
+    { id: 'sinstock', t: 'Activas sin stock' },
+    { id: 'perdida', t: 'Con pérdida' },
+    { id: 'bajo', t: 'Margen bajo' },
+    { id: 'sinpub', t: 'Sin publicar' },
+    { id: 'sinrot', t: 'Sin ventas con stock' }
+  ];
+  var COLS = [
+    { k: 'sku', l: 'Producto', s: 'Sistema', left: true },
+    { k: 'estado', l: 'Estado', s: 'ML', left: true },
+    { k: 'ventas', l: 'Ventas 30 d', s: 'ML' },
+    { k: 'stock', l: 'Stock', s: 'Sistema', sys: true },
+    { k: 'costo', l: 'Costo USD', s: 'Sistema', sys: true },
+    { k: 'costoArs', l: 'Costo en pesos', s: 'Calculado' },
+    { k: 'comVenta', l: 'Comisión por venta', s: 'ML' },
+    { k: 'comCuotas', l: 'Comisión por cuotas', s: 'ML', filter: 'cuotas' },
+    { k: 'envio', l: 'Envío', s: 'ML' },
+    { k: 'precio', l: 'Precio de venta', s: 'ML' },
+    { k: 'mpct', l: 'Margen s/ costo mercadería', s: 'Calculado' },
+    { k: 'hip', l: 'Precio hipotético', s: 'Simulación' },
+    { k: 'mhip', l: 'Margen hipotético', s: 'Simulación' }
+  ];
+
+  var money = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
+  var usdF = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'USD' });
+  var num = new Intl.NumberFormat('es-AR');
+  var NA = '<span class="na">—</span>';
+  function usd(n) { return n == null ? NA : usdF.format(n); }
+  function m(n) { return n == null || isNaN(n) ? NA : money.format(n); }
+  function pc(x) { return (x * 100).toFixed(1).replace('.', ',') + '%'; }
+  function pc2(x) { return (x * 100).toFixed(2).replace('.', ',') + '%'; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function $(id) { return document.getElementById(id); }
+  function skuKey(s) { return String(s || '').trim().toUpperCase(); }
+
+  var LS = 'panel-margenes-v2';
+  var mode = 'demo'; // demo | live
+  var state = { ml: [], sys: {}, sysAt: null, hip: {}, min: 15, tc: 1450, iva: 21, iibb: 5, synced: null, open: {}, filter: 'todas', cuotas: 'todas', q: '', key: 'prio', dir: 1, conn: null, error: null, resume: false, syncing: false };
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) {}
+  if (typeof saved.min === 'number') state.min = saved.min;
+  if (typeof saved.tc === 'number' && saved.tc >= 1) state.tc = saved.tc;
+  if (typeof saved.iva === 'number') state.iva = saved.iva;
+  if (typeof saved.iibb === 'number') state.iibb = saved.iibb;
+  if (saved.hip && typeof saved.hip === 'object') {
+    Object.keys(saved.hip).forEach(function (k) { if (typeof saved.hip[k] === 'number' && saved.hip[k] > 0) state.hip[k] = saved.hip[k]; });
+  }
+  $('min').value = state.min; $('tc').value = state.tc; $('iva').value = state.iva; $('iibb').value = state.iibb;
+
+  function save() {
+    var o = { min: state.min, tc: state.tc, iva: state.iva, iibb: state.iibb, hip: state.hip };
+    if (mode === 'live') { o.sys = state.sys; o.sysAt = state.sysAt; }
+    try { localStorage.setItem(LS, JSON.stringify(o)); } catch (e) {}
+  }
+
+  /* ---------- Unión de datos de Mercado Libre y del sistema ---------- */
+  function buildRows() {
+    var seen = {}, out = [], haveSys = Object.keys(state.sys).length > 0;
+    state.ml.forEach(function (r) {
+      var k = skuKey(r.sku), s = k ? state.sys[k] : null;
+      if (haveSys && !s) return; // solo se muestran los SKU del CSV del sistema
+      if (k) seen[k] = 1;
+      var row = Object.assign({}, r);
+      row.hasSys = !!s;
+      row.stock = s ? s.stock : null;
+      row.costo = s ? s.costo : null;
+      if (!row.nombre && s) row.nombre = s.nombre;
+      out.push(row);
+    });
+    Object.keys(state.sys).forEach(function (k) {
+      if (seen[k]) return;
+      var s = state.sys[k];
+      out.push({ key: 'sys:' + k, sku: s.sku, nombre: s.nombre || '(sin nombre)', estado: state.synced && !state.synced[k] ? 'sin consultar' : 'sin publicar', ventas: 0, stock: s.stock, costo: s.costo, hasSys: true, pctVenta: null, pctCuotas: null, cuotas: null, fijo: null, envio: null, precio: null });
+    });
+    return out;
+  }
+
+  // Las comisiones de Mercado Libre incluyen IVA: se costean sin IVA (16% -> 13,22%).
+  function costsAt(c, price) {
+    var r = c.r, k = 1 + state.iva / 100, neto = price / k;
+    var cv = (price * r.pctVenta + (r.fijo || 0)) / k;
+    var cc = price * (r.pctCuotas || 0) / k;
+    var iva = price - neto, iibb = neto * state.iibb / 100;
+    // lo que queda del precio de venta después de IVA, ingresos brutos, comisiones y envío
+    return { cv: cv, cc: cc, resto: price - iva - iibb - cv - cc - (r.envio || 0) };
+  }
+  function marginAt(c, price) {
+    if (c.costoArs == null) return null;
+    return costsAt(c, price).resto / c.costoArs - 1;
+  }
+  function mgClass(x) { return x == null ? '' : x < 0 ? 'mg-bad' : (x < state.min / 100 ? 'mg-warn' : 'mg-good'); }
+
+  function calc(r) {
+    var obj = state.min / 100, haveSys = Object.keys(state.sys).length > 0;
+    var c = { r: r, pub: r.precio != null && r.pctVenta != null, flags: [], costoArs: r.costo == null ? null : r.costo * state.tc };
+    if (c.pub) {
+      var k = costsAt(c, r.precio);
+      c.comVenta = k.cv; c.comCuotas = k.cc;
+      if (c.costoArs != null) {
+        c.resto = k.resto;
+        c.mpct = c.resto / c.costoArs - 1;
+        var h = state.hip[r.key];
+        if (h > 0) { c.hip = h; c.mhip = marginAt(c, h); }
+      }
+    }
+    var isMl = r.estado === 'activa' || r.estado === 'pausada';
+    if (c.mpct != null && c.mpct < 0) c.flags.push('perdida');
+    else if (c.mpct != null && c.mpct < obj) c.flags.push('bajo');
+    if (isMl && !String(r.sku || '').trim()) c.flags.push('sinsku');
+    else if (isMl && haveSys && !r.hasSys) c.flags.push('sinsis');
+    if (r.estado === 'sin publicar' && r.stock > 0) c.flags.push('sinpub');
+    if (r.estado === 'pausada' && r.stock > 0) c.flags.push('pausada');
+    if (r.estado === 'activa' && r.stock === 0) c.flags.push('sinstock');
+    if (isMl && r.stock > 0 && r.ventas === 0) c.flags.push('sinrot');
+    c.prio = c.flags.length ? Math.min.apply(null, c.flags.map(function (f) { return ORDER.indexOf(f); })) : 99;
+    return c;
+  }
+
+  function val(c, k) {
+    if (k === 'prio' || k === 'comVenta' || k === 'comCuotas' || k === 'costoArs' || k === 'mpct' || k === 'hip' || k === 'mhip') return c[k] == null ? null : c[k];
+    var v = c.r[k];
+    return v == null ? null : v;
+  }
+  function cmp(a, b) {
+    var va = val(a, state.key), vb = val(b, state.key), d = 0;
+    if (va == null && vb == null) d = 0;
+    else if (va == null) return 1;
+    else if (vb == null) return -1;
+    else if (typeof va === 'string') d = va.localeCompare(vb, 'es') * state.dir;
+    else d = (va - vb) * state.dir;
+    if (d !== 0) return d;
+    return b.r.ventas - a.r.ventas;
+  }
+
+  var CUOTAS = [['todas', 'Todas'], ['0', 'Sin cuotas'], ['3', '3 cuotas'], ['6', '6 cuotas'], ['9', '9 cuotas'], ['12', '12 cuotas'], ['3-12', '3 a 12 (interés bajo)']];
+  function cuotasSelect(all) {
+    var n = {};
+    all.forEach(function (c) { if (c.r.cuotas != null) n[c.r.cuotas] = (n[c.r.cuotas] || 0) + 1; });
+    return '<select class="colf" data-filter="cuotas" aria-label="Filtrar por cuotas">' + CUOTAS.map(function (o) {
+      return '<option value="' + o[0] + '"' + (state.cuotas === o[0] ? ' selected' : '') + '>' + o[1] + (o[0] === 'todas' ? '' : ' (' + (n[o[0]] || 0) + ')') + '</option>';
+    }).join('') + '</select>';
+  }
+
+  var cache = {};
+  function render() {
+    var all = buildRows().map(calc);
+    cache = {};
+    all.forEach(function (c) { cache[c.r.key] = c; });
+
+    var activas = 0, uni = 0, rev = 0, cost = 0, alerta = 0;
+    all.forEach(function (c) {
+      if (c.r.estado === 'activa') activas++;
+      uni += c.r.ventas;
+      if (c.resto != null) { rev += c.r.ventas * c.resto; cost += c.r.ventas * c.costoArs; }
+      if (c.flags.indexOf('perdida') > -1 || c.flags.indexOf('bajo') > -1) alerta++;
+    });
+    var nMl = all.filter(function (c) { return c.r.estado === 'activa' || c.r.estado === 'pausada'; }).length;
+    $('stats').innerHTML =
+      '<div class="stat"><dt>Publicaciones activas</dt><dd>' + activas + '<small>de ' + nMl + ' en ML</small></dd></div>' +
+      '<div class="stat"><dt>Unidades vendidas</dt><dd>' + num.format(uni) + '<small>últimos 30 días</small></dd></div>' +
+      '<div class="stat"><dt>Margen ponderado</dt><dd>' + (cost > 0 ? pc(rev / cost - 1) : '—') + '<small>según lo vendido</small></dd></div>' +
+      '<div class="stat"><dt>Margen bajo el mínimo</dt><dd>' + alerta + '<small>publicaciones</small></dd></div>';
+
+    var counts = {};
+    FILTERS.forEach(function (f) { counts[f.id] = f.id === 'todas' ? all.length : all.filter(function (c) { return c.flags.indexOf(f.id) > -1; }).length; });
+    $('chips').innerHTML = FILTERS.filter(function (f) { return counts[f.id] > 0 || f.key || f.id === 'todas' || state.filter === f.id; }).map(function (f) {
+      return '<button type="button" class="chip' + (f.key ? ' key' : '') + '" data-f="' + f.id + '" aria-pressed="' + (state.filter === f.id) + '" title="' + (f.key ? 'Publicaciones pausadas en Mercado Libre que tienen stock en tu sistema' : '') + '">' + f.t + ' <b>' + counts[f.id] + '</b></button>';
+    }).join('');
+
+    var q = state.q.trim().toLowerCase();
+    var rows = all.filter(function (c) {
+      if (state.filter !== 'todas' && c.flags.indexOf(state.filter) < 0) return false;
+      if (state.cuotas !== 'todas' && String(c.r.cuotas == null ? '' : c.r.cuotas) !== state.cuotas) return false;
+      if (q && ((c.r.sku || '') + ' ' + (c.r.nombre || '') + ' ' + (c.r.itemId || '')).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    }).sort(cmp);
+
+    $('thead').innerHTML = '<tr>' + COLS.map(function (col) {
+      var sorted = state.key === col.k ? (state.dir === 1 ? 'ascending' : 'descending') : 'none';
+      return '<th class="' + (col.left ? 'l' : '') + '" aria-sort="' + sorted + '"><button type="button" class="thb" data-k="' + col.k + '"><span class="src' + (col.s === 'Sistema' || col.s === 'Simulación' ? ' sys' : '') + '">' + col.s + '</span><span class="lb">' + col.l + '</span></button>' + (col.filter === 'cuotas' ? cuotasSelect(all) : '') + '</th>';
+    }).join('') + '</tr>';
+
+    var groups = {};
+    all.forEach(function (c) { if (c.r.estado === 'activa' || c.r.estado === 'pausada') { var k = skuKey(c.r.sku); if (k) (groups[k] = groups[k] || []).push(c); } });
+    Object.keys(groups).forEach(function (k) { groups[k].sort(function (a, b) { return (OPT_ORDER[a.r.cuotas] == null ? 9 : OPT_ORDER[a.r.cuotas]) - (OPT_ORDER[b.r.cuotas] == null ? 9 : OPT_ORDER[b.r.cuotas]) || a.r.precio - b.r.precio; }); });
+    var done = {}, lines = [];
+    rows.forEach(function (c) {
+      var k = (c.r.estado === 'activa' || c.r.estado === 'pausada') ? skuKey(c.r.sku) : '';
+      if (k && groups[k].length > 1) {
+        if (done[k]) return; done[k] = 1;
+        var shown = groups[k].filter(function (x) { return rows.indexOf(x) > -1; });
+        lines.push(groupHtml(k, groups[k], shown));
+      } else lines.push(rowHtml(c, false));
+    });
+    $('tbody').innerHTML = rows.length ? lines.join('') : '<tr><td class="empty" colspan="' + COLS.length + '">' + (all.length ? 'Ningún producto coincide con el filtro.' : 'Todavía no hay datos. Conectá Mercado Libre, actualizá y cargá el CSV del sistema.') + '</td></tr>';
+    $('count').textContent = 'Mostrando ' + rows.length + ' de ' + all.length + ' filas.';
+  }
+
+  var CUOTAS_TXT = { '0': 'sin cuotas', '3': '3 cuotas', '6': '6 cuotas', '3-12': '3 a 12 cuotas' };
+  function comCell(c, tipo) {
+    var r = c.r;
+    if (!c.pub) return NA;
+    var k = 1 + state.iva / 100, pct = tipo === 'venta' ? r.pctVenta : (r.pctCuotas || 0);
+    var amount = tipo === 'venta' ? c.comVenta : c.comCuotas;
+    var out = pc2(pct / k) + '<span class="s2">' + m(amount) + (tipo === 'venta' && r.fijo > 0 ? ' · incluye cargo fijo' : '') + '</span>';
+    if (tipo === 'cuotas') out += '<span class="s2">' + (CUOTAS_TXT[r.cuotas] || 'cuotas sin dato') + '</span>';
+    return out;
+  }
+  function listaLine(r) {
+    if (!(r.precioLista > r.precio)) return '';
+    return '<span class="s2">Promo · lista ' + m(r.precioLista) + ' (−' + Math.round((1 - r.precio / r.precioLista) * 100) + '%)</span>';
+  }
+
+  function rowHtml(c, sub) {
+    var r = c.r;
+    var estCls = r.estado === 'activa' ? 'good' : r.estado === 'pausada' ? 'warn' : r.estado === 'sin consultar' ? 'info' : 'mute';
+    var estTxt = r.estado === 'activa' ? 'Activa' : r.estado === 'pausada' ? 'Pausada' : r.estado === 'sin consultar' ? 'Sin consultar' : 'Sin publicar';
+    var s2 = '';
+    if (r.stock != null && r.ventas > 0) s2 += '<span class="s2">≈ ' + (r.stock / r.ventas).toFixed(1).replace('.', ',') + ' meses</span>';
+    else if (r.stock > 0) s2 += '<span class="s2">sin ventas</span>';
+    if (r.stockMl != null) s2 += '<span class="s2">ML publica ' + num.format(r.stockMl) + (canEditStock(r) ? '<button type="button" class="btn-edit" data-stock="' + esc(r.key) + '" title="Modificar el stock publicado en Mercado Libre">Editar</button>' : '') + '</span>';
+    var stockTxt = r.stock == null ? NA : num.format(r.stock);
+    if (sub) { stockTxt = '<span class="s2" style="margin:0">' + (r.stockMl != null ? 'ML publica ' + num.format(r.stockMl) + (canEditStock(r) ? '<button type="button" class="btn-edit" data-stock="' + esc(r.key) + '" title="Modificar el stock publicado en Mercado Libre">Editar</button>' : '') : '—') + '</span>'; s2 = ''; }
+    var hasSku = String(r.sku || '').trim() !== '';
+    var idLine = r.itemId ? '<span class="s2">' + (r.url ? '<a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.itemId) + '</a>' : esc(r.itemId)) + '</span>' : '';
+    var mc = c.mpct == null ? '' : mgClass(c.mpct);
+    var envio = !(r.estado === 'activa' || r.estado === 'pausada') || r.envio == null ? NA : m(r.envio);
+    var hipInput = c.pub && c.costoArs != null
+      ? '<input class="hip" type="number" inputmode="decimal" min="1" step="100" data-key="' + esc(r.key) + '" value="' + (c.hip > 0 ? c.hip : '') + '" placeholder="Precio" aria-label="Precio hipotético de ' + esc(r.sku || r.itemId) + '">'
+      : NA;
+    var first = sub
+      ? '<td class="l"><div class="optname">' + esc(optLabel(r)) + '</div>' + idLine + '</td>'
+      : '<td class="l"><div class="sku' + (hasSku ? '' : ' none') + '">' + (hasSku ? esc(r.sku) : '(sin SKU)') + '</div><div class="nm" title="' + esc(r.nombre) + '">' + esc(r.nombre) + '</div>' + idLine + '</td>';
+    return '<tr' + (sub ? ' class="opt"' : '') + '>' + first +
+      '<td class="l"><span class="pill ' + estCls + '">' + estTxt + '</span></td>' +
+      '<td>' + num.format(r.ventas) + '</td>' +
+      '<td>' + stockTxt + s2 + '</td>' +
+      '<td>' + (sub ? NA : usd(r.costo)) + '</td>' +
+      '<td>' + (sub ? NA : m(c.costoArs)) + '</td>' +
+      '<td>' + comCell(c, 'venta') + '</td>' +
+      '<td>' + comCell(c, 'cuotas') + '</td>' +
+      '<td>' + envio + '</td>' +
+      '<td>' + m(r.precio) + listaLine(r) + '</td>' +
+      '<td class="' + mc + '">' + (c.mpct != null ? pc(c.mpct) : NA) + '</td>' +
+      '<td>' + hipInput + '</td>' +
+      '<td class="mhip ' + mgClass(c.mhip) + '">' + mhipHtml(r, c.mhip, c.hip) + '</td>' +
+      '</tr>';
+  }
+
+  var OPT_ORDER = { '0': 0, '3': 1, '6': 2, '9': 3, '12': 4, '3-12': 5 };
+  function optLabel(r) {
+    var t = { '0': '1 pago (sin cuotas)', '3': '3 cuotas', '6': '6 cuotas', '9': '9 cuotas', '12': '12 cuotas', '3-12': '3 a 12 cuotas' }[r.cuotas];
+    return 'Opción de venta: ' + (t || 'sin dato de cuotas');
+  }
+  function canEditStock(r) {
+    return mode === 'live' && r.itemId && /^MLA\d+$/.test(String(r.itemId)) && (r.estado === 'activa' || r.estado === 'pausada') && r.stockMl != null;
+  }
+  function isOpen(k) {
+    if (state.open[k] !== undefined) return state.open[k];
+    return state.filter !== 'todas' || state.cuotas !== 'todas' || state.q.trim() !== '';
+  }
+  function groupHtml(k, members, shown) {
+    var f = members[0], r = f.r, ventas = 0, act = 0, pau = 0;
+    members.forEach(function (c) { ventas += c.r.ventas; if (c.r.estado === 'activa') act++; else pau++; });
+    var open = isOpen(k), n = members.length;
+    var estCls = pau && act ? 'warn' : pau ? 'warn' : 'good';
+    var estTxt = pau && act ? act + ' activa' + (act > 1 ? 's' : '') + ' · ' + pau + ' pausada' + (pau > 1 ? 's' : '') : pau ? (pau > 1 ? 'Pausadas' : 'Pausada') : (act > 1 ? 'Activas' : 'Activa');
+    var s2 = '';
+    if (r.stock != null && ventas > 0) s2 = '<span class="s2">≈ ' + (r.stock / ventas).toFixed(1).replace('.', ',') + ' meses</span>';
+    else if (r.stock > 0) s2 = '<span class="s2">sin ventas</span>';
+    var extra = shown.length < n ? ' (' + shown.length + ' coinciden con el filtro)' : '';
+    var head = '<tr class="grp">' +
+      '<td class="l"><button type="button" class="tgl" data-toggle="' + esc(k) + '" aria-expanded="' + open + '" aria-label="' + (open ? 'Ocultar' : 'Ver') + ' las opciones de venta de ' + esc(r.sku) + '">' + (open ? '▾' : '▸') + '</button>' +
+      '<span class="sku">' + esc(r.sku) + '</span><div class="nm" title="' + esc(r.nombre) + '">' + esc(r.nombre) + '</div><span class="s2">' + n + ' opciones de venta</span></td>' +
+      '<td class="l"><span class="pill ' + estCls + '">' + estTxt + '</span></td>' +
+      '<td>' + num.format(ventas) + '</td>' +
+      '<td>' + (r.stock == null ? NA : num.format(r.stock)) + s2 + '</td>' +
+      '<td>' + usd(r.costo) + '</td>' +
+      '<td>' + m(f.costoArs) + '</td>' +
+      '<td class="gnote" colspan="' + (COLS.length - 6) + '">' + (open ? 'Precio, comisiones y margen de cada opción de venta' + extra + ':' : 'Desplegá para ver el precio, las comisiones y el margen de cada una de las ' + n + ' opciones de venta.' + extra) + '</td></tr>';
+    if (!open) return head;
+    return head + shown.map(function (c) { return rowHtml(c, true); }).join('');
+  }
+
+  function canApply(r, hip) {
+    return mode === 'live' && r.itemId && /^MLA\d+$/.test(String(r.itemId)) && (r.estado === 'activa' || r.estado === 'pausada') && hip > 0 && Math.round(hip) !== Math.round(r.precio);
+  }
+  function mhipHtml(r, mh, hip) {
+    if (mh == null) return NA;
+    return pc(mh) + (canApply(r, hip) ? '<button type="button" class="btn-apply" data-apply="' + esc(r.key) + '" title="Elegir en qué promoción aplicar este precio">Aplicar</button>' : '');
+  }
+
+  /* ---------- Controles ---------- */
+  function readPct(el, fallback) {
+    var v = parseFloat(String(el.value).replace(',', '.'));
+    return isNaN(v) ? fallback : Math.max(0, Math.min(90, v));
+  }
+  $('min').addEventListener('input', function (e) { state.min = readPct(e.target, state.min); save(); render(); });
+  $('iva').addEventListener('input', function (e) { state.iva = readPct(e.target, state.iva); save(); render(); });
+  $('iibb').addEventListener('input', function (e) { state.iibb = readPct(e.target, state.iibb); save(); render(); });
+  $('tc').addEventListener('input', function (e) {
+    var v = parseFloat(String(e.target.value).replace(',', '.'));
+    if (!isNaN(v) && v >= 1) { state.tc = v; save(); render(); }
+  });
+  $('q').addEventListener('input', function (e) { state.q = e.target.value; render(); });
+  $('tbody').addEventListener('input', function (e) {
+    var inp = e.target;
+    if (!inp.classList || !inp.classList.contains('hip')) return;
+    var key = inp.getAttribute('data-key');
+    var v = parseFloat(String(inp.value).replace(',', '.'));
+    if (!isNaN(v) && v > 0) state.hip[key] = v; else delete state.hip[key];
+    save();
+    var c = cache[key], cell = inp.closest('tr').querySelector('.mhip');
+    if (!c || !cell) return;
+    var mh = !isNaN(v) && v > 0 ? marginAt(c, v) : null;
+    cell.className = 'mhip ' + mgClass(mh);
+    cell.innerHTML = mhipHtml(c.r, mh, v);
+  });
+  $('chips').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-f]'); if (!b) return;
+    state.filter = b.getAttribute('data-f'); render();
+  });
+  $('thead').addEventListener('change', function (e) {
+    if (e.target.getAttribute && e.target.getAttribute('data-filter') === 'cuotas') { state.cuotas = e.target.value; render(); }
+  });
+  $('thead').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-k]'); if (!b) return;
+    var k = b.getAttribute('data-k');
+    if (state.key === k) state.dir = -state.dir; else { state.key = k; state.dir = 1; }
+    render();
+  });
+
+  /* ---------- Aplicar precio en la promoción ---------- */
+  var applying = null, editing = null;
+  function dlg(html) { $('applyBody').innerHTML = html; var d = $('applyDlg'); if (!d.open) d.showModal(); }
+  function closeDlg() { var d = $('applyDlg'); if (d.open) d.close(); applying = null; editing = null; }
+  async function postApply(body) {
+    var r = await fetch('/api/apply-price', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    var j = await r.json().catch(function () { return {}; });
+    if (!r.ok && !j.error) j.error = 'Error ' + r.status;
+    return j;
+  }
+  var ACC = { cambiar: 'Cambiar el precio de esta publicación dentro de la campaña', sumar: 'Sumar esta publicación a la campaña con este precio', recrear: 'Reemplazar tu descuento propio por uno con este precio' };
+  var TIPO = { DEAL: 'Campaña de Mercado Libre', PRICE_DISCOUNT: 'Descuento propio', MARKETPLACE_CAMPAIGN: 'Campaña con aporte de ML', DOD: 'Oferta del día', LIGHTNING: 'Oferta relámpago', PRE_NEGOTIATED: 'Pre-acordada', SELLER_CAMPAIGN: 'Campaña del vendedor', SMART: 'Campaña automática' };
+  var EST = { started: 'vigente', candidate: 'disponible para sumarse', pending: 'programada' };
+  function optHtml(o, first) {
+    var rango = o.min != null || o.max != null ? '<div class="sub">Precio permitido en esta campaña: ' + (o.min != null ? m(o.min) : '—') + ' a ' + (o.max != null ? m(o.max) : '—') + '</div>' : '';
+    var hasta = o.hasta ? ' · hasta ' + esc(fmtDate(o.hasta)) : '';
+    var body = '<b>' + esc(o.nombre) + '</b> <span class="sub">' + esc(TIPO[o.tipo] || o.tipo) + ' · ' + esc(EST[o.estado] || o.estado) + hasta + '</span>' +
+      (o.puede ? '<div class="sub">' + esc(o.accionTexto || ACC[o.accion] || '') + '</div>' + rango + (o.nota ? '<div class="sub">' + esc(o.nota) + '</div>' : '') : '<div class="sub no">' + esc(o.motivo) + '</div>' + rango);
+    return '<label class="opt' + (o.puede ? '' : ' off') + '"><input type="radio" name="promo" value="' + esc(o.promoId) + '"' + (o.puede ? (first ? ' checked' : '') : ' disabled') + '><span>' + body + '</span></label>';
+  }
+  async function postStock(body) {
+    var r = await fetch('/api/update-stock', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    var j = await r.json().catch(function () { return {}; });
+    if (!r.ok && !j.error) j.error = 'Error ' + r.status;
+    return j;
+  }
+  async function startStock(key) {
+    var c = cache[key], r = c && c.r;
+    if (!r || !canEditStock(r)) return;
+    var vid = key.indexOf(':') > -1 ? key.split(':')[1] : '';
+    editing = { key: key, itemId: r.itemId, variationId: vid, sys: r.stock };
+    $('applyTitle').textContent = 'Modificar stock en Mercado Libre';
+    dlg('<p>Consultando el stock actual en Mercado Libre…</p>');
+    var j;
+    try { j = await postStock({ itemId: r.itemId, variationId: vid, mode: 'preview' }); } catch (e) { j = { error: 'No se pudo conectar con el panel.' }; }
+    if (j.error) { dlg('<p class="bad">' + esc(j.error) + '</p><div class="row"><button type="button" class="btn" data-close="1">Cerrar</button></div>'); return; }
+    editing.actual = j.actual;
+    dlg('<p><b>' + esc(r.sku || r.itemId) + '</b> · ' + esc(r.nombre) + '</p>' + (vid || r.cuotas != null ? '<p class="warn">' + esc(optLabel(r)) + (r.itemId ? ' · ' + esc(r.itemId) : '') + '</p>' : '') +
+      '<table><tr><td>Stock publicado ahora en Mercado Libre</td><td><b>' + num.format(j.actual) + '</b></td></tr>' +
+      (r.stock != null ? '<tr><td>Stock en tu sistema</td><td>' + num.format(r.stock) + '</td></tr>' : '') + '</table>' +
+      '<label for="qty">Stock nuevo</label><input class="qty" id="qty" type="number" inputmode="numeric" min="0" step="1" value="' + j.actual + '">' +
+      (r.stock != null ? '<p class="warn"><button type="button" class="btn" data-stock-sys="1">Usar el stock del sistema (' + num.format(r.stock) + ')</button></p>' : '') +
+      '<p class="warn">Con stock 0 Mercado Libre pausa la publicación.' + (j.estado === 'paused' ? ' Ahora está pausada: con stock nuevo no se reactiva sola.' : '') + '</p>' +
+      '<div class="row"><button type="button" class="btn" data-close="1">Cancelar</button><button type="button" class="btn primary" data-stock-save="1">Guardar stock</button></div>');
+    var q = $('qty'); if (q) { q.focus(); q.select(); }
+  }
+  async function saveStock() {
+    if (!editing) return;
+    var e0 = editing, v = $('qty') ? Number($('qty').value) : NaN;
+    if (!Number.isInteger(v) || v < 0) { if ($('qty')) $('qty').style.borderColor = 'var(--bad)'; return; }
+    if (v === e0.actual) { closeDlg(); return; }
+    dlg('<p>Guardando el stock en Mercado Libre…</p>');
+    var j;
+    try { j = await postStock({ itemId: e0.itemId, variationId: e0.variationId, mode: 'apply', quantity: v, confirm: true }); } catch (e) { j = { error: 'No se pudo conectar con el panel. Revisá la publicación en Mercado Libre antes de reintentar.' }; }
+    if (j.ok) {
+      var rr = state.ml.filter(function (x) { return x.key === e0.key; })[0];
+      if (rr) { rr.stockMl = j.nuevo; if (v === 0 || (j.estado && j.estado !== j.estadoAntes)) rr.estado = j.estado === 'paused' ? 'pausada' : j.estado === 'active' ? 'activa' : rr.estado; }
+      save();
+      dlg('<p class="good">Listo: el stock publicado pasó de ' + num.format(j.anterior) + ' a ' + num.format(j.nuevo) + '.</p>' + (j.estado !== j.estadoAntes ? '<p class="warn">Mercado Libre cambió el estado de la publicación a “' + (j.estado === 'paused' ? 'pausada' : j.estado) + '”.</p>' : '') + '<div class="row"><button type="button" class="btn primary" data-close="1">Cerrar</button></div>');
+      render();
+      return;
+    }
+    dlg('<p class="bad">' + esc(j.motivo || j.error || 'No se pudo guardar el stock.') + '</p><div class="row"><button type="button" class="btn" data-close="1">Cerrar</button></div>');
+  }
+  async function startApply(key) {
+    $('applyTitle').textContent = 'Aplicar precio en una promoción';
+    var c = cache[key], r = c && c.r, price = state.hip[key];
+    if (!r || !(price > 0)) return;
+    applying = { key: key, price: Math.round(price), itemId: r.itemId, expected: r.precio };
+    dlg('<p>Consultando las promociones de la publicación en Mercado Libre…</p>');
+    var j;
+    try { j = await postApply({ itemId: r.itemId, price: applying.price, mode: 'preview' }); } catch (e) { j = { error: 'No se pudo conectar con el panel.' }; }
+    if (j.error) { dlg('<p class="bad">' + esc(j.error) + '</p><div class="row"><button type="button" class="btn" data-close="1">Cerrar</button></div>'); return; }
+    applying.expected = j.precioActual;
+    // "Sin promoción" es una opción de Ingreso Casio; acá se muestran solo las promociones.
+    j.opciones = (j.opciones || []).filter(function (o) { return o.tipo !== 'SIN_PROMO'; });
+    j.opciones.forEach(function (o) { o.motivo = String(o.motivo || '').replace(/ Para venderla a .* usá “Sin promoción”\.$/, ''); });
+    if (j.ok && !j.opciones.some(function (o) { return o.puede; })) { j.ok = false; j.motivo = j.opciones.length ? 'Ninguna de las promociones de esta publicación permite poner ese precio. Mirá el detalle de cada una.' : 'Mercado Libre no informa ninguna promoción vigente ni disponible para esta publicación.'; }
+    var mh = marginAt(c, applying.price), firstOk = true;
+    var opts = (j.opciones || []).map(function (o) { var h = optHtml(o, o.puede && firstOk); if (o.puede) firstOk = false; return h; }).join('');
+    dlg('<p><b>' + esc(r.sku || r.itemId) + '</b> · ' + esc(r.nombre) + '</p>' +
+      '<table><tr><td>Precio final actual</td><td>' + m(j.precioActual) + '</td></tr>' +
+      '<tr><td>Precio que querés aplicar</td><td><b>' + m(j.precioNuevo) + '</b></td></tr>' +
+      '<tr><td>Margen con ese precio</td><td>' + (mh != null ? pc(mh) : '—') + '</td></tr></table>' +
+      (j.ok ? '<p class="warn">Elegí en qué promoción aplicar el precio:</p>' : '<p class="bad">' + esc(j.motivo) + '</p>') + opts +
+      (j.ok ? '<p class="warn">Si la publicación está en más de una promoción, Mercado Libre muestra el precio más bajo de las vigentes.</p>' : '') +
+      '<div class="row"><button type="button" class="btn" data-close="1">' + (j.ok ? 'Cancelar' : 'Cerrar') + '</button>' + (j.ok ? '<button type="button" class="btn primary" data-confirm="1">Aplicar en la promoción elegida</button>' : '') + '</div>');
+  }
+  async function confirmApply() {
+    if (!applying) return;
+    var a = applying, sel = $('applyBody').querySelector('input[name="promo"]:checked');
+    if (!sel) return;
+    dlg('<p>Aplicando el precio en Mercado Libre… no cierres esta ventana.</p>');
+    var j;
+    try { j = await postApply({ itemId: a.itemId, price: a.price, mode: 'apply', promoId: sel.value, confirm: true, expected: a.expected }); } catch (e) { j = { error: 'No se pudo conectar con el panel. Revisá la publicación en Mercado Libre antes de reintentar.' }; }
+    if (j.ok && j.aplicado) {
+      var rr = state.ml.filter(function (x) { return x.key === a.key; })[0];
+      if (rr && j.precioFinal) rr.precio = j.precioFinal;
+      if (j.coincide !== false) delete state.hip[a.key];
+      save();
+      var nom = j.opcion ? ' en “' + esc(j.opcion.nombre) + '”' : '';
+      dlg(j.coincide === false
+        ? '<p class="good">Se aplicó el precio' + nom + ', pero Mercado Libre muestra ahora ' + m(j.precioFinal) + ' como precio final: hay otra promoción vigente con un precio menor.</p><p class="warn">Los demás datos se actualizan con “Actualizar desde Mercado Libre”.</p><div class="row"><button type="button" class="btn primary" data-close="1">Cerrar</button></div>'
+        : '<p class="good">Listo: el precio final quedó en ' + m(j.precioFinal || a.price) + nom + '.</p><p class="warn">La comisión y el margen de esta publicación se actualizan con “Actualizar desde Mercado Libre”.</p><div class="row"><button type="button" class="btn primary" data-close="1">Cerrar</button></div>');
+      render();
+      return;
+    }
+    dlg('<p class="bad">' + esc(j.motivo || j.error || 'No se pudo aplicar.') + '</p><div class="row"><button type="button" class="btn" data-close="1">Cerrar</button></div>');
+  }
+  $('tbody').addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('[data-toggle]');
+    if (t) { var k = t.getAttribute('data-toggle'); state.open[k] = !isOpen(k); render(); return; }
+    var sb = e.target.closest && e.target.closest('[data-stock]'); if (sb) { startStock(sb.getAttribute('data-stock')); return; }
+    var b = e.target.closest && e.target.closest('[data-apply]'); if (b) startApply(b.getAttribute('data-apply'));
+  });
+  $('applyDlg').addEventListener('click', function (e) {
+    if (e.target.closest('[data-close]')) closeDlg();
+    else if (e.target.closest('[data-stock-save]')) saveStock();
+    else if (e.target.closest('[data-stock-sys]')) { var q = $('qty'); if (q && editing) q.value = editing.sys; }
+    else if (e.target.closest('[data-confirm]')) confirmApply();
+  });
+  $('applyDlg').addEventListener('cancel', function () { applying = null; editing = null; });
+
+  /* ---------- Carga del CSV del sistema ---------- */
+  function msg(id, text, err) { var el = $(id); el.textContent = text; el.className = 'msg' + (err ? ' err' : ''); }
+  function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim(); }
+  function splitLine(line, d) {
+    var out = [], cur = '', q = false;
+    for (var i = 0; i < line.length; i++) {
+      var ch = line[i];
+      if (q) { if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === d) { out.push(cur); cur = ''; }
+      else cur += ch;
+    }
+    out.push(cur);
+    return out;
+  }
+  function parseNum(s) {
+    s = String(s == null ? '' : s).replace(/[$\s]|US|USD/g, '');
+    if (!s) return NaN;
+    var hc = s.indexOf(',') > -1, hd = s.indexOf('.') > -1;
+    if (hc && hd) { s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, ''); }
+    else if (hc) s = s.replace(',', '.');
+    else if (hd && /^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+    return /^-?\d+(\.\d+)?$/.test(s) ? parseFloat(s) : NaN;
+  }
+
+  function importCSV(text) {
+    text = text.replace(/^﻿/, '');
+    var lines = text.split(/\r?\n/).filter(function (l) { return l.trim(); });
+    if (lines.length < 2) { msg('importMsg', 'El archivo no tiene filas para importar.', true); return; }
+    var first = lines[0];
+    var d = [';', '\t', ','].map(function (x) { return [x, first.split(x).length]; }).sort(function (a, b) { return b[1] - a[1]; })[0][0];
+    var head = splitLine(first, d).map(norm);
+    function find(re) { for (var i = 0; i < head.length; i++) if (re.test(head[i])) return i; return -1; }
+    var iS = find(/^(sku|codigo|cod|id)/), iSt = find(/stock|existencia|cantidad/), iC = find(/costo|cost/), iN = find(/nombre|descripcion|producto|titulo/);
+    if (iS < 0 || iSt < 0 || iC < 0) { msg('importMsg', 'No encuentro las columnas. Necesito "sku", "stock" y "costo" en la primera fila.', true); return; }
+    var sys = {}, n = 0, skipped = 0;
+    lines.slice(1).forEach(function (line) {
+      var f = splitLine(line, d), sku = (f[iS] || '').trim();
+      var st = parseNum(f[iSt]), co = parseNum(f[iC]);
+      if (!sku || (isNaN(st) && isNaN(co))) { skipped++; return; }
+      var k = skuKey(sku);
+      if (!sys[k]) n++;
+      sys[k] = { sku: sku, nombre: iN > -1 ? (f[iN] || '').trim() : '', stock: isNaN(st) ? 0 : Math.max(0, Math.round(st)), costo: isNaN(co) ? null : co };
+    });
+    state.sys = sys;
+    state.sysAt = new Date().toISOString();
+    save();
+    msg('importMsg', 'Listo: ' + n + ' productos del sistema cargados' + (skipped ? ', ' + skipped + ' filas omitidas' : '') + '.', false);
+    chrome();
+    render();
+  }
+
+  $('csv').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0]; if (!f) return;
+    var fr = new FileReader();
+    fr.onload = function () {
+      var t = String(fr.result);
+      if (t.indexOf(String.fromCharCode(65533)) > -1) {
+        var fr2 = new FileReader();
+        fr2.onload = function () { importCSV(String(fr2.result)); };
+        fr2.readAsText(f, 'windows-1252');
+      } else importCSV(t);
+    };
+    fr.onerror = function () { msg('importMsg', 'No pude leer el archivo.', true); };
+    fr.readAsText(f);
+    e.target.value = '';
+  });
+  $('demoCsv').addEventListener('click', function () { importCSV(DEMO_CSV); });
+  $('reset').addEventListener('click', function () {
+    var dd = demoData(); state.ml = dd.ml; state.sys = dd.sys; state.sysAt = null;
+    state.filter = 'todas'; state.q = ''; $('q').value = '';
+    msg('importMsg', 'Se restauraron los datos de ejemplo.', false); chrome(); render();
+  });
+
+  /* ---------- Conexión con Mercado Libre ---------- */
+  function fmtDate(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    return isNaN(d) ? '' : d.toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+
+  function chrome() {
+    var tag = $('tag'), txt = $('bannerText');
+    var live = mode === 'live', conn = state.conn && state.conn.connected;
+    $('btnConnect').hidden = !(live && !conn);
+    $('btnSync').hidden = !(live && conn);
+    $('btnReconnect').hidden = !(live && conn);
+    $('btnLogout').hidden = !live;
+    $('demoCsv').hidden = live;
+    $('reset').hidden = live;
+    if (!live) {
+      tag.className = 'tag demo'; tag.textContent = 'Datos de ejemplo';
+      txt.textContent = 'Estás viendo datos de ejemplo. Cuando el panel esté publicado con tu cuenta de Mercado Libre, precio, comisión, envío y ventas se cargan solos.';
+    } else if (state.error) {
+      tag.className = 'tag off'; tag.textContent = 'Error';
+      txt.textContent = state.error;
+    } else if (!conn) {
+      tag.className = 'tag off'; tag.textContent = 'Sin conectar';
+      txt.textContent = 'Conectá tu cuenta de Mercado Libre para traer tus publicaciones, precios, comisiones, envíos y ventas.';
+    } else {
+      tag.className = 'tag ok'; tag.textContent = 'Conectado';
+      txt.textContent = state.conn.updatedAt
+        ? 'Datos de Mercado Libre actualizados el ' + fmtDate(state.conn.updatedAt) + '. Solo se consultan los SKU del CSV de tu sistema, de donde salen también el stock y el costo.'
+        : 'Cuenta conectada. Cargá el CSV del sistema y tocá "Actualizar" para traer las publicaciones de esos SKU.';
+    }
+    $('btnSync').textContent = state.syncing ? 'Actualizando…' : state.resume ? 'Reintentar actualización' : 'Actualizar desde Mercado Libre';
+    $('btnSync').disabled = state.syncing;
+    var pend = 0;
+    if (live && state.synced) Object.keys(state.sys).forEach(function (k) { if (!state.synced[k]) pend++; });
+    $('sysInfo').textContent = Object.keys(state.sys).length
+      ? 'Sistema: ' + Object.keys(state.sys).length + ' productos cargados' + (state.sysAt ? ' el ' + fmtDate(state.sysAt) : '') + '.' + (pend ? ' ' + pend + ' SKU todavía sin consultar en Mercado Libre: tocá "Actualizar".' : '')
+      : 'Todavía no cargaste datos del sistema.';
+  }
+
+  function progressText(p) {
+    if (p.phase === 'orders') return 'Leyendo ventas del último mes… ' + p.ordersDone + (p.ordersTotal ? ' de ' + p.ordersTotal : '') + ' órdenes';
+    if (p.phase === 'ids') return 'Buscando tus SKU en Mercado Libre… ' + p.skusDone + ' de ' + p.skusTotal;
+    if (p.phase === 'orders') return 'Leyendo ventas del último mes… ' + p.ordersDone + (p.ordersTotal ? ' de ' + p.ordersTotal : '') + ' órdenes';
+    if (p.phase === 'items') return 'Leyendo precios, comisiones y envíos… tanda ' + Math.min(p.chunk + 1, p.totalChunks) + ' de ' + p.totalChunks;
+    return 'Terminando…';
+  }
+
+  async function reloadLive() {
+    var r = await fetch('/api/margenes', { credentials: 'same-origin' });
+    var d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'No se pudieron leer los datos.');
+    applyLive(d);
+  }
+
+  function applyLive(d) {
+    mode = 'live';
+    state.error = null;
+    state.ml = d.rows || [];
+    state.conn = { connected: d.connected, updatedAt: d.updatedAt };
+    state.synced = null;
+    if (Array.isArray(d.skus)) { state.synced = {}; d.skus.forEach(function (x) { state.synced[skuKey(x)] = 1; }); }
+    if (saved.sys && typeof saved.sys === 'object' && !Object.keys(state.sys).length) { state.sys = saved.sys; state.sysAt = saved.sysAt || null; }
+  }
+
+  $('btnSync').addEventListener('click', async function () {
+    if (state.syncing) return;
+    var skus = Object.keys(state.sys).map(function (k) { return state.sys[k].sku; });
+    if (!skus.length) { msg('syncMsg', 'Cargá primero el CSV del sistema: el panel trae de Mercado Libre solo las publicaciones de esos SKU.', true); return; }
+    state.syncing = true; chrome(); msg('importMsg', '', false);
+    var restart = !state.resume;
+    try {
+      for (;;) {
+        var r = await fetch('/api/margenes', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(restart ? { restart: true, skus: skus } : { restart: false }) });
+        restart = false;
+        var d = await r.json().catch(function () { return {}; });
+        if (!r.ok) throw new Error(d.error || ('Error ' + r.status));
+        msg('syncMsg', progressText(d.progress), false);
+        if (d.finished) break;
+      }
+      await reloadLive();
+      state.resume = false;
+      msg('syncMsg', 'Listo: ' + state.ml.length + ' publicaciones actualizadas.', false);
+    } catch (e) {
+      state.resume = true;
+      msg('syncMsg', e.message + ' Tocá "Reintentar" para continuar donde quedó.', true);
+    }
+    state.syncing = false; chrome(); render();
+  });
+
+  $('btnLogout').addEventListener('click', async function () {
+    try { await fetch('/api/session', { method: 'DELETE', credentials: 'same-origin' }); } catch (e) {}
+    location.href = '/';
+  });
+
+  /* ---------- Entrada con contraseña ---------- */
+  $('loginForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    $('loginErr').textContent = '';
+    try {
+      var r = await fetch('/api/session', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: $('pw').value }) });
+      var d = await r.json().catch(function () { return {}; });
+      if (!r.ok) throw new Error(d.error || 'No se pudo entrar.');
+      $('pw').value = '';
+      $('login').hidden = true;
+      boot();
+    } catch (err) { $('loginErr').textContent = err.message; }
+  });
+
+  /* ---------- Inicio ---------- */
+  async function boot() {
+    var status = 0, d = null;
+    try {
+      var r = await fetch('/api/margenes', { credentials: 'same-origin' });
+      status = r.status;
+      d = await r.json().catch(function () { return null; });
+    } catch (e) { status = 0; }
+
+    if (status === 401) { $('login').hidden = false; $('app').hidden = true; $('pw').focus(); return; }
+    $('app').hidden = false;
+    if (status === 200 && d) {
+      applyLive(d);
+    } else if (status >= 500 || (status >= 400 && status !== 404)) {
+      mode = 'live'; state.conn = { connected: false }; state.error = (d && d.error) || 'El servidor no pudo responder.';
+    } else {
+      mode = 'demo';
+      var dd = demoData(); state.ml = dd.ml; state.sys = dd.sys;
+    }
+    var qs = new URLSearchParams(location.search);
+    if (qs.get('ml_error')) { state.error = qs.get('ml_error'); }
+    if (qs.get('conectado')) { msg('syncMsg', 'Cuenta conectada. Tocá "Actualizar" para traer tus datos.', false); }
+    if (qs.has('ml_error') || qs.has('conectado')) history.replaceState(null, '', location.pathname);
+    chrome();
+    render();
+  }
+
+  boot();
+})();
+
+</script>
+</body>
+</html>
