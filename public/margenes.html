@@ -77,8 +77,8 @@ tr.opt td:first-child { box-shadow: inset 3px 0 0 var(--line); padding-left: 22p
 #applyDlg { max-width: 460px; width: calc(100% - 32px); border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); padding: 20px; font-family: var(--font-body); }
 #applyDlg::backdrop { background: rgba(0, 0, 0, .45); }
 #applyDlg h3 { margin: 0 0 10px; font-size: 16px; }
-#applyDlg table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 13px; }
-#applyDlg td { padding: 5px 0; border-bottom: 1px solid var(--line); }
+#applyDlg table { min-width: 0; width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 13px; }
+#applyDlg td { white-space: normal; padding: 5px 0; border-bottom: 1px solid var(--line); }
 #applyDlg td:last-child { text-align: right; font-family: var(--font-mono); }
 #applyDlg label.opt { display: flex; gap: 10px; align-items: flex-start; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; margin: 0 0 8px; cursor: pointer; font-size: 13px; }
 #applyDlg label.opt.off { opacity: .6; cursor: default; }
