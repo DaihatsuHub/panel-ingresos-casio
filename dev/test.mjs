@@ -190,6 +190,27 @@ try {
   assert.equal(r.j.aplicado, true, JSON.stringify(r.j)); assert.ok(Math.abs(r.j.precioFinal - 56000) <= 1);
   pass('precio de simulación aplicado en campaña vigente, sumándose a una campaña disponible y en descuento propio; rechaza rangos y precios desactualizados');
 
+  // Otras promociones vigentes: quedan $1.000 por encima del precio elegido
+  const ap = (itemId, price, extra) => post('/api/apply-price', { itemId, price, ...(extra ? { mode: 'apply', confirm: true, ...extra } : { mode: 'preview' }) });
+  r = await ap('MLA2020', 80000);
+  assert.deepEqual(r.j.frenan.map((f) => [f.promoId, f.precio, f.precioAjuste, f.puede]), [['P-DEAL-NAV', 70000, 81000, true], ['PD-20', 65000, 81000, true]]);
+  r = await ap('MLA2020', 80000, { promoId: 'P-DEAL-NAV', expected: 65000, ajustar: ['PD-20'] });
+  assert.deepEqual([r.j.precioFinal, r.j.coincide, r.j.ajustes.length, r.j.ajustes[0].precio], [80000, true, 1, 81000], JSON.stringify(r.j));
+  const lp = async (id) => (await ap(id, 99999)).j.opciones.filter((o) => o.estado === 'started').map((o) => [o.tipo, o.precioCampania]);
+  assert.deepEqual(await lp('MLA2020'), [['DEAL', 80000], ['PRICE_DISCOUNT', 81000]]);
+  r = await ap('MLA2020', 75000); assert.deepEqual(r.j.frenan, []); // al bajar no hay nada que mover
+  r = await ap('MLA2020', 85000, { promoId: (await ap('MLA2020', 85000)).j.opciones.find((o) => o.tipo === 'PRICE_DISCOUNT').promoId, expected: 80000, ajustar: ['P-DEAL-NAV'] });
+  assert.equal(r.j.precioFinal, 85000); assert.deepEqual(await lp('MLA2020'), [['DEAL', 86000], ['PRICE_DISCOUNT', 85000]]); // al revés también
+
+  r = await ap('MLA2021', 80000); assert.equal(r.j.frenan.find((f) => f.tipo === 'SMART').editable, false);
+  r = await ap('MLA2021', 80000, { promoId: 'P-DEAL-NAV', expected: 60000, ajustar: ['P-SMART'], sacar: ['P-SMART'] });
+  assert.deepEqual([r.j.precioFinal, r.j.coincide, r.j.ajustes], [60000, false, []]); // la de Mercado Libre no se toca
+
+  r = await ap('MLA2022', 94500); const f22 = r.j.frenan.find((f) => f.promoId === 'PD-22'); assert.equal(f22.puede, false); assert.match(f22.motivo, /4.5%/);
+  r = await ap('MLA2022', 94500, { promoId: 'P-DEAL-NAV', expected: 65000 }); assert.deepEqual([r.j.precioFinal, r.j.ajustes], [65000, []]); // sin permiso no se saca
+  r = await ap('MLA2022', 94400, { promoId: 'P-DEAL-NAV', expected: 65000, sacar: ['PD-22'] }); assert.deepEqual([r.j.precioFinal, r.j.ajustes[0].sacada], [94400, true]);
+  pass('otras promociones vigentes: pasan a $1.000 más que la elegida; las de Mercado Libre no se tocan; sacar una requiere confirmarlo');
+
   // 8. Cerrar sesión
   await call('/api/session', { method: 'DELETE' });
   assert.equal((await call('/api/data')).status, 401);

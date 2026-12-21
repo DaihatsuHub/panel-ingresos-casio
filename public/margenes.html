@@ -199,6 +199,11 @@ input.hip { width: 100%; min-width: 0; padding: 5px 6px; font-size: 12.5px; }
 #pop .btn { justify-content: center; }
 @media (max-width: 1320px) { .tablewrap :is(th, td) { padding-inline: 5px; font-size: 12px; } .sku { font-size: 11px; } input.hip { font-size: 11.5px; padding-inline: 4px; } .thb .lb { font-size: 11px; } .thb .src { font-size: 8.5px; letter-spacing: 0; } .s2 { font-size: 10.5px; } }
 @media (max-width: 1000px) { .tablewrap table { min-width: 1000px; } }
+.ajustes { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 10px 12px; margin: 0 0 14px; font-size: 13px; }
+.ajustes p { margin: 0 0 6px; } .ajustes p:last-child { margin: 0; }
+.ajustes ul { margin: 0 0 8px; padding-left: 18px; } .ajustes li { margin-bottom: 6px; }
+.aj-ck { display: flex; gap: 6px; align-items: center; margin-top: 4px; font-weight: 600; }
+.aj-no { color: var(--bad); } .aj-si { color: var(--good); }
 </style>
 </head>
 <body>
@@ -296,6 +301,7 @@ input.hip { width: 100%; min-width: 0; padding: 5px 6px; font-size: 12.5px; }
 
 <div id="pop" role="dialog" aria-labelledby="popT" hidden></div>
 <dialog id="applyDlg" aria-labelledby="applyTitle"><h3 id="applyTitle">Aplicar precio en una promoción</h3><div id="applyBody"></div></dialog>
+<script src="/ajustes.js"></script>
 <script>
 (function () {
   function P(sku, nombre, estado, ventas, stock, costo, pct, fijo, envio, precio) {
@@ -963,16 +969,19 @@ input.hip { width: 100%; min-width: 0; padding: 5px 6px; font-size: 12.5px; }
       '<tr><td>Precio que querés aplicar</td><td><b>' + m(j.precioNuevo) + '</b></td></tr>' +
       '<tr><td>Margen con ese precio</td><td>' + (mh != null ? pc(mh) : '—') + '</td></tr></table>' +
       (j.ok ? '<p class="warn">Elegí en qué promoción aplicar el precio:</p>' : '<p class="bad">' + esc(j.motivo) + '</p>') + opts +
-      (j.ok ? '<p class="warn">Si la publicación está en más de una promoción, Mercado Libre muestra el precio más bajo de las vigentes.</p>' : '') +
+      (j.ok ? '<div class="ajustes" data-ajustes></div>' : '') +
       '<div class="row"><button type="button" class="btn" data-close="1">' + (j.ok ? 'Cancelar' : 'Cerrar') + '</button>' + (j.ok ? '<button type="button" class="btn primary" data-confirm="1">Aplicar en la promoción elegida</button>' : '') + '</div>');
+    applying.info = j;
+    Ajustes.iniciar($('applyBody'), j, m, esc);
   }
   async function confirmApply() {
     if (!applying) return;
     var a = applying, sel = $('applyBody').querySelector('input[name="promo"]:checked');
     if (!sel) return;
+    var aj = Ajustes.pedido($('applyBody'), a.info, sel.value);
     dlg('<p>Aplicando el precio en Mercado Libre… no cierres esta ventana.</p>');
     var j;
-    try { j = await postApply({ itemId: a.itemId, price: a.price, mode: 'apply', promoId: sel.value, confirm: true, expected: a.expected }); } catch (e) { j = { error: 'No se pudo conectar con el panel. Revisá la publicación en Mercado Libre antes de reintentar.' }; }
+    try { j = await postApply({ itemId: a.itemId, price: a.price, mode: 'apply', promoId: sel.value, confirm: true, expected: a.expected, ajustar: aj.ajustar, sacar: aj.sacar }); } catch (e) { j = { error: 'No se pudo conectar con el panel. Revisá la publicación en Mercado Libre antes de reintentar.' }; }
     if (j.ok && j.aplicado) {
       var rr = state.ml.filter(function (x) { return x.key === a.key; })[0];
       if (rr && j.precioFinal) rr.precio = j.precioFinal;
@@ -980,8 +989,8 @@ input.hip { width: 100%; min-width: 0; padding: 5px 6px; font-size: 12.5px; }
       save();
       var nom = j.opcion ? ' en “' + esc(j.opcion.nombre) + '”' : '';
       dlg(j.coincide === false
-        ? '<p class="good">Se aplicó el precio' + nom + ', pero Mercado Libre muestra ahora ' + m(j.precioFinal) + ' como precio final: hay otra promoción vigente con un precio menor.</p><p class="warn">Los demás datos se actualizan con “Actualizar desde Mercado Libre”.</p><div class="row"><button type="button" class="btn primary" data-close="1">Cerrar</button></div>'
-        : '<p class="good">Listo: el precio final quedó en ' + m(j.precioFinal || a.price) + nom + '.</p><p class="warn">La comisión y el margen de esta publicación se actualizan con “Actualizar desde Mercado Libre”.</p><div class="row"><button type="button" class="btn primary" data-close="1">Cerrar</button></div>');
+        ? '<p class="good">Se aplicó el precio' + nom + ', pero Mercado Libre muestra ahora ' + m(j.precioFinal) + ' como precio final: hay otra promoción vigente con un precio menor.</p>' + Ajustes.resultado(j, m, esc) + '<p class="warn">Los demás datos se actualizan con “Actualizar desde Mercado Libre”.</p><div class="row"><button type="button" class="btn primary" data-close="1">Cerrar</button></div>'
+        : '<p class="good">Listo: el precio final quedó en ' + m(j.precioFinal || a.price) + nom + '.</p>' + Ajustes.resultado(j, m, esc) + '<p class="warn">La comisión y el margen de esta publicación se actualizan con “Actualizar desde Mercado Libre”.</p><div class="row"><button type="button" class="btn primary" data-close="1">Cerrar</button></div>');
       render();
       return;
     }

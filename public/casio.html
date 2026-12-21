@@ -162,6 +162,11 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
 .solapas a:hover { color: #fff; }
 .solapas a[aria-current] { color: #fff; border-bottom-color: #fff; }
 .solapas a:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.ajustes { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 10px 12px; margin: 0 0 14px; font-size: 13px; }
+.ajustes p { margin: 0 0 6px; } .ajustes p:last-child { margin: 0; }
+.ajustes ul { margin: 0 0 8px; padding-left: 18px; } .ajustes li { margin-bottom: 6px; }
+.aj-ck { display: flex; gap: 6px; align-items: center; margin-top: 4px; font-weight: 600; }
+.aj-no { color: var(--bad); } .aj-si { color: var(--good); }
 </style>
 </head>
 <body>
@@ -268,6 +273,7 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
 
 <dialog id="dlg" aria-labelledby="dlgTitle"><h3 id="dlgTitle"></h3><div id="dlgBody"></div></dialog>
 
+<script src="/ajustes.js"></script>
 <script>
 (function () {
   /* ---------- Datos de ejemplo (solo si el panel se abre sin servidor) ---------- */
@@ -812,16 +818,19 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
       '<tr><td>Margen con ese precio</td><td style="text-align:right">' + (mh != null ? pc(mh) : '—') + '</td></tr>' +
       '</table>' +
       (j.ok ? '<p class="warn">Elegí cómo aplicar el precio:</p>' : '<p class="bad">' + esc(j.motivo) + '</p>') + opts +
-      (j.ok ? '<p class="warn">Si la publicación está en más de una promoción, Mercado Libre muestra el precio más bajo de las vigentes.</p>' : '') +
+      (j.ok ? '<div class="ajustes" data-ajustes></div>' : '') +
       '<div class="row"><button type="button" class="btn" data-close="1">' + (j.ok ? 'Cancelar' : 'Cerrar') + '</button>' + (j.ok ? '<button type="button" class="btn primary" data-confirm="1">Aplicar en la opción elegida</button>' : '') + '</div>');
+    applying.info = j;
+    Ajustes.iniciar($('dlgBody'), j, m, esc);
   }
   async function confirmApply() {
     if (!applying) return;
     var a = applying, sel = $('dlgBody').querySelector('input[name="promo"]:checked');
     if (!sel) return;
+    var aj = Ajustes.pedido($('dlgBody'), a.info, sel.value);
     dlg('Aplicar precio', '<p>Aplicando el precio en Mercado Libre… no cierres esta ventana.</p>');
     var j;
-    try { j = await postJson('/api/apply-price', { itemId: a.itemId, price: a.price, mode: 'apply', promoId: sel.value, confirm: true, expected: a.expected }); } catch (e) { j = { error: 'No se pudo conectar con el panel. Revisá la publicación en Mercado Libre antes de reintentar.' }; }
+    try { j = await postJson('/api/apply-price', { itemId: a.itemId, price: a.price, mode: 'apply', promoId: sel.value, confirm: true, expected: a.expected, ajustar: aj.ajustar, sacar: aj.sacar }); } catch (e) { j = { error: 'No se pudo conectar con el panel. Revisá la publicación en Mercado Libre antes de reintentar.' }; }
     if (j.ok && j.aplicado) {
       var rr = state.ml.filter(function (x) { return x.key === a.key; })[0];
       if (rr && j.precioFinal) { rr.precio = j.precioFinal; if (j.sinPromo || !(rr.precioLista > j.precioFinal)) rr.precioLista = null; }
@@ -832,7 +841,7 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
       dlg('Aplicar precio', (j.coincide === false
         ? '<p class="good">Se aplicó el precio' + nom + ', pero Mercado Libre muestra ahora ' + m(j.precioFinal) + ' como precio final: hay otra promoción vigente con un precio menor.</p>'
         : '<p class="good">Listo: el precio final quedó en ' + m(j.precioFinal || a.price) + (j.sinPromo ? ', sin promoción' : nom) + '.</p>') +
-        '<p class="warn">La comisión y el envío al precio nuevo se recalculan con “Actualizar desde Mercado Libre”.</p>' + CLOSE);
+        Ajustes.resultado(j, m, esc) + '<p class="warn">La comisión y el envío al precio nuevo se recalculan con “Actualizar desde Mercado Libre”.</p>' + CLOSE);
       applying = null; render(); return;
     }
     dlg('Aplicar precio', '<p class="bad">' + esc(j.motivo || j.error || 'No se pudo aplicar.') + '</p>' + CLOSE);

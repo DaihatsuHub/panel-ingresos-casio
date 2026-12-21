@@ -93,6 +93,8 @@ En "Aplicar" aparecen las opciones posibles:
 - **Descuento propio:** se reemplaza por uno nuevo con el precio pedido.
 - **Sin promoción:** saca la publicación de sus promociones y la deja a ese precio, sin descuento. Sirve cuando el precio nuevo no entra en ninguna campaña. No se puede si está en una promoción que maneja Mercado Libre (por ejemplo, con aporte de ML), ni en publicaciones con variaciones.
 
+**Si hay otras promociones vigentes** a un precio igual o menor al elegido, el panel las deja $ 1.000 por encima (`EXTRA` en `lib/promo.js`), para que la elegida defina el precio final. Primero cambia la elegida y después las otras. Las que maneja Mercado Libre no se tocan: se avisa que el precio va a seguir como está. Si una no admite ese precio, se puede tildar para sacar la publicación. Vale para Márgenes e Ingreso Casio.
+
 Si algo falla en el medio, el panel intenta dejar las promociones como estaban y avisa.
 
 ## Publicaciones sincronizadas (catálogo)
