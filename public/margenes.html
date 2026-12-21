@@ -244,7 +244,10 @@ select.colf { margin-top: 4px; font: 500 12px var(--font-body); background: var(
 
   <div class="bar">
     <div class="chips" id="chips" role="group" aria-label="Filtrar por alerta"></div>
+    <div class="actions">
+    <button type="button" class="btn" id="btnXls" title="Descarga las filas que estás viendo, con una fila por opción de venta">Descargar Excel</button>
     <input class="search" id="q" type="search" placeholder="Buscar SKU o producto" aria-label="Buscar por SKU o producto">
+    </div>
   </div>
 
   <div class="tablewrap">
@@ -258,6 +261,7 @@ select.colf { margin-top: 4px; font: 500 12px var(--font-body); background: var(
     <p id="count"></p>
     <p><b>Sistema</b>: lo cargás vos desde tu sistema. <b>ML</b>: sale de Mercado Libre. <b>Calculado</b>: lo resuelve el panel. <b>Simulación</b>: lo escribís vos.</p>
     <p>Al precio de venta se le resta el IVA, los ingresos brutos, la comisión por venta, la comisión por cuotas y el envío. Ese resultado se divide por el costo de la mercadería en pesos (USD × tipo de cambio) y se resta 1: es el margen sobre el costo. Si queda $ 135 y la mercadería costó $ 100, el margen es 35%. Las dos comisiones se muestran sin IVA: la que informa Mercado Libre se divide por 1,21 (un 16% queda en 13,22%).</p>
+    <p>Si un producto tiene varias opciones de venta, la línea principal muestra la opción activa que menos margen deja (si no hay ninguna activa, la pausada). Desplegala para ver todas y para escribir un precio hipotético.</p>
     <p>Precio hipotético: escribí un precio en cualquier fila y el margen hipotético se recalcula con las comisiones por venta y por cuotas de esa publicación, el mismo envío, el IVA y los ingresos brutos. Los precios que escribas quedan guardados en este navegador.</p>
     <p>El IVA es el que está incluido en el precio publicado (precio − precio ÷ 1,21). Ingresos brutos se calcula sobre el precio sin IVA.</p>
   </div>
@@ -476,7 +480,7 @@ select.colf { margin-top: 4px; font: 500 12px var(--font-body); background: var(
     }).join('') + '</select>';
   }
 
-  var cache = {};
+  var cache = {}, visibles = [];
   function render() {
     var all = buildRows().map(calc);
     cache = {};
@@ -518,17 +522,37 @@ select.colf { margin-top: 4px; font: 500 12px var(--font-body); background: var(
     var groups = {};
     all.forEach(function (c) { if (c.r.estado === 'activa' || c.r.estado === 'pausada') { var k = skuKey(c.r.sku); if (k) (groups[k] = groups[k] || []).push(c); } });
     Object.keys(groups).forEach(function (k) { groups[k].sort(function (a, b) { return (OPT_ORDER[a.r.cuotas] == null ? 9 : OPT_ORDER[a.r.cuotas]) - (OPT_ORDER[b.r.cuotas] == null ? 9 : OPT_ORDER[b.r.cuotas]) || a.r.precio - b.r.precio; }); });
-    var done = {}, lines = [];
+    // Cada SKU con varias opciones es una sola línea, que se ordena por los datos que muestra.
+    var units = [], byK = {};
     rows.forEach(function (c) {
       var k = (c.r.estado === 'activa' || c.r.estado === 'pausada') ? skuKey(c.r.sku) : '';
-      if (k && groups[k].length > 1) {
-        if (done[k]) return; done[k] = 1;
-        var shown = groups[k].filter(function (x) { return rows.indexOf(x) > -1; });
-        lines.push(groupHtml(k, groups[k], shown));
-      } else lines.push(rowHtml(c, false));
+      if (!k || groups[k].length < 2) { units.push({ c: c, shown: [c] }); return; }
+      if (!byK[k]) { byK[k] = { k: k, first: c, in: {} }; units.push(byK[k]); }
+      byK[k].in[c.r.key] = 1;
     });
+    units.forEach(function (u) {
+      if (!u.k) return;
+      u.shown = groups[u.k].filter(function (x) { return u.in[x.r.key]; });
+      u.peor = peorOpcion(u.shown);
+      var b = u.peor || u.first, v = 0;
+      groups[u.k].forEach(function (x) { v += x.r.ventas; });
+      u.c = Object.assign({}, b, { prio: Math.min.apply(null, u.shown.map(function (x) { return x.prio; })), hip: u.first.hip, mhip: u.first.mhip, r: Object.assign({}, b.r, { ventas: v, estado: u.first.r.estado }) });
+    });
+    units.sort(function (a, b) { return cmp(a.c, b.c); });
+    var lines = units.map(function (u) { return u.k ? groupHtml(u.k, groups[u.k], u.shown, u.peor) : rowHtml(u.c, false); });
+    visibles = [];
+    units.forEach(function (u) { visibles = visibles.concat(u.shown); });
+    $('btnXls').disabled = !visibles.length;
     $('tbody').innerHTML = rows.length ? lines.join('') : '<tr><td class="empty" colspan="' + COLS.length + '">' + (all.length ? 'Ningún producto coincide con el filtro.' : 'Todavía no hay datos. Conectá Mercado Libre, actualizá y cargá el CSV del sistema.') + '</td></tr>';
     $('count').textContent = 'Mostrando ' + rows.length + ' de ' + all.length + ' filas.';
+  }
+
+  // Opción de venta con menos margen. Se miran las activas; si no hay ninguna activa, las pausadas.
+  // El costo es el mismo para todas, así que alcanza con comparar lo que queda de cada venta.
+  function peorOpcion(l) {
+    var pub = l.filter(function (c) { return c.pub; }), act = pub.filter(function (c) { return c.r.estado === 'activa'; }), out = null, min = Infinity;
+    (act.length ? act : pub).forEach(function (c) { var x = costsAt(c, c.r.precio).resto; if (x < min) { min = x; out = c; } });
+    return out;
   }
 
   var CUOTAS_TXT = { '0': 'sin cuotas', '3': '3 cuotas', '6': '6 cuotas', '3-12': '3 a 12 cuotas' };
@@ -584,8 +608,10 @@ select.colf { margin-top: 4px; font: 500 12px var(--font-body); background: var(
 
   var OPT_ORDER = { '0': 0, '3': 1, '6': 2, '9': 3, '12': 4, '3-12': 5 };
   function optLabel(r) {
-    var t = { '0': '1 pago (sin cuotas)', '3': '3 cuotas', '6': '6 cuotas', '9': '9 cuotas', '12': '12 cuotas', '3-12': '3 a 12 cuotas' }[r.cuotas];
-    return 'Opción de venta: ' + (t || 'sin dato de cuotas');
+    return 'Opción de venta: ' + (r.cuotas === '0' ? '1 pago (sin cuotas)' : opcionTxt(r));
+  }
+  function opcionTxt(r) {
+    return { '0': '1 pago', '3': '3 cuotas', '6': '6 cuotas', '9': '9 cuotas', '12': '12 cuotas', '3-12': '3 a 12 cuotas' }[r.cuotas] || 'sin dato de cuotas';
   }
   function canEditStock(r) {
     return mode === 'live' && r.itemId && /^MLA\d+$/.test(String(r.itemId)) && (r.estado === 'activa' || r.estado === 'pausada') && r.stockMl != null;
@@ -594,7 +620,7 @@ select.colf { margin-top: 4px; font: 500 12px var(--font-body); background: var(
     if (state.open[k] !== undefined) return state.open[k];
     return state.filter !== 'todas' || state.cuotas !== 'todas' || state.q.trim() !== '';
   }
-  function groupHtml(k, members, shown) {
+  function groupHtml(k, members, shown, peor) {
     var f = members[0], r = f.r, ventas = 0, act = 0, pau = 0;
     members.forEach(function (c) { ventas += c.r.ventas; if (c.r.estado === 'activa') act++; else pau++; });
     var open = isOpen(k), n = members.length;
@@ -606,13 +632,20 @@ select.colf { margin-top: 4px; font: 500 12px var(--font-body); background: var(
     var extra = shown.length < n ? ' (' + shown.length + ' coinciden con el filtro)' : '';
     var head = '<tr class="grp">' +
       '<td class="l"><button type="button" class="tgl" data-toggle="' + esc(k) + '" aria-expanded="' + open + '" aria-label="' + (open ? 'Ocultar' : 'Ver') + ' las opciones de venta de ' + esc(r.sku) + '">' + (open ? '▾' : '▸') + '</button>' +
-      '<span class="sku">' + esc(r.sku) + '</span><div class="nm" title="' + esc(r.nombre) + '">' + esc(r.nombre) + '</div><span class="s2">' + n + ' opciones de venta</span></td>' +
+      '<span class="sku">' + esc(r.sku) + '</span><div class="nm" title="' + esc(r.nombre) + '">' + esc(r.nombre) + '</div><span class="s2">' + n + ' opciones de venta' + extra + '</span></td>' +
       '<td class="l"><span class="pill ' + estCls + '">' + estTxt + '</span></td>' +
       '<td>' + num.format(ventas) + '</td>' +
       '<td>' + (r.stock == null ? NA : num.format(r.stock)) + s2 + '</td>' +
       '<td>' + usd(r.costo) + '</td>' +
       '<td>' + m(f.costoArs) + '</td>' +
-      '<td class="gnote" colspan="' + (COLS.length - 6) + '">' + (open ? 'Precio, comisiones y margen de cada opción de venta' + extra + ':' : 'Desplegá para ver el precio, las comisiones y el margen de cada una de las ' + n + ' opciones de venta.' + extra) + '</td></tr>';
+      (peor
+        ? '<td>' + comCell(peor, 'venta') + '</td>' +
+          '<td>' + comCell(peor, 'cuotas') + '</td>' +
+          '<td>' + (peor.r.envio == null ? NA : m(peor.r.envio)) + '</td>' +
+          '<td>' + m(peor.r.precio) + listaLine(peor.r) + '</td>' +
+          '<td class="' + mgClass(peor.mpct) + '">' + (peor.mpct != null ? pc(peor.mpct) + '<span class="s2">el más bajo: ' + esc(opcionTxt(peor.r)) + '</span>' : NA) + '</td>'
+        : '<td>' + NA + '</td><td>' + NA + '</td><td>' + NA + '</td><td>' + NA + '</td><td>' + NA + '</td>') +
+      '<td>' + NA + '</td><td>' + NA + '</td></tr>';
     if (!open) return head;
     return head + shown.map(function (c) { return rowHtml(c, true); }).join('');
   }
@@ -624,6 +657,68 @@ select.colf { margin-top: 4px; font: 500 12px var(--font-body); background: var(
     if (mh == null) return NA;
     return pc(mh) + (canApply(r, hip) ? '<button type="button" class="btn-apply" data-apply="' + esc(r.key) + '" title="Elegir en qué promoción aplicar este precio">Aplicar</button>' : '');
   }
+
+  /* ---------- Descarga en Excel: una fila por opción de venta, con el filtro y el orden de la pantalla ---------- */
+  function cargarXlsx() {
+    if (window.XLSX) return Promise.resolve();
+    return new Promise(function (ok, no) {
+      var el = document.createElement('script');
+      el.src = '/vendor/xlsx.full.min.js'; el.onload = ok;
+      el.onerror = function () { el.remove(); no(new Error('No se pudo cargar el generador de Excel. Probá de nuevo.')); };
+      document.head.appendChild(el);
+    });
+  }
+  function planilla() {
+    var P2 = '0.00%', PE = '"$" #,##0', N = '#,##0', k = 1 + state.iva / 100;
+    var cols = [
+      ['SKU', 18, null, function (c) { return String(c.r.sku || ''); }],
+      ['Producto', 42, null, function (c) { return c.r.nombre; }],
+      ['Opción de venta', 16, null, function (c) { return c.r.itemId || c.pub ? opcionTxt(c.r) : null; }],
+      ['Publicación', 16, null, function (c) { return c.r.itemId; }],
+      ['Estado', 13, null, function (c) { return c.r.estado.charAt(0).toUpperCase() + c.r.estado.slice(1); }],
+      ['Ventas 30 días', 14, N, function (c) { return c.r.ventas; }],
+      ['Stock sistema', 13, N, function (c) { return c.r.stock; }],
+      ['Stock publicado en ML', 20, N, function (c) { return c.r.stockMl; }],
+      ['Costo USD', 11, '#,##0.00', function (c) { return c.r.costo; }],
+      ['Costo en pesos', 15, PE, function (c) { return c.costoArs; }],
+      ['Comisión por venta %', 20, P2, function (c) { return c.pub ? c.r.pctVenta / k : null; }],
+      ['Comisión por venta $', 20, PE, function (c) { return c.comVenta; }],
+      ['Comisión por cuotas %', 21, P2, function (c) { return c.pub ? (c.r.pctCuotas || 0) / k : null; }],
+      ['Comisión por cuotas $', 21, PE, function (c) { return c.comCuotas; }],
+      ['Envío', 11, PE, function (c) { return c.pub ? c.r.envio : null; }],
+      ['Precio de lista', 15, PE, function (c) { return c.r.precioLista || c.r.precio; }],
+      ['Precio de venta', 15, PE, function (c) { return c.r.precio; }],
+      ['Margen sobre costo', 18, P2, function (c) { return c.mpct; }],
+      ['Precio hipotético', 17, PE, function (c) { return c.hip; }],
+      ['Margen hipotético', 17, P2, function (c) { return c.mhip; }],
+      ['Link', 48, null, function (c) { return c.r.url; }]
+    ];
+    var X = window.XLSX, datos = visibles.map(function (c) {
+      return cols.map(function (col) { var v = col[3](c); return v == null || v === '' || (typeof v === 'number' && !isFinite(v)) ? null : v; });
+    });
+    var ws = X.utils.aoa_to_sheet([cols.map(function (c) { return c[0]; })].concat(datos));
+    cols.forEach(function (col, j) {
+      if (!col[2]) return;
+      for (var i = 1; i <= datos.length; i++) { var cell = ws[X.utils.encode_cell({ r: i, c: j })]; if (cell && cell.t === 'n') cell.z = col[2]; }
+    });
+    ws['!cols'] = cols.map(function (c) { return { wch: c[1] }; });
+    ws['!autofilter'] = { ref: X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: datos.length, c: cols.length - 1 } }) };
+    var ref = X.utils.aoa_to_sheet([
+      ['Tipo de cambio', state.tc], ['IVA', state.iva / 100], ['Ingresos brutos', state.iibb / 100],
+      ['Datos de Mercado Libre', state.conn && state.conn.updatedAt ? fmtDate(state.conn.updatedAt) : 'Sin fecha'], ['CSV del sistema', state.sysAt ? fmtDate(state.sysAt) : 'Sin fecha'],
+      ['Comisiones', 'Sin IVA'], ['Margen sobre costo', '(Precio de venta − IVA − ingresos brutos − comisiones − envío) ÷ costo en pesos − 1']
+    ]);
+    ref.B1.z = '#,##0.00'; ref.B2.z = P2; ref.B3.z = P2; ref['!cols'] = [{ wch: 24 }, { wch: 80 }];
+    var wb = X.utils.book_new();
+    X.utils.book_append_sheet(wb, ws, 'Márgenes'); X.utils.book_append_sheet(wb, ref, 'Referencias');
+    var d = new Date(), dd = function (n) { return (n < 10 ? '0' : '') + n; };
+    X.writeFile(wb, 'Margenes ' + d.getFullYear() + '-' + dd(d.getMonth() + 1) + '-' + dd(d.getDate()) + '.xlsx');
+  }
+  $('btnXls').addEventListener('click', async function () {
+    var b = $('btnXls'); b.disabled = true; b.textContent = 'Preparando…';
+    try { await cargarXlsx(); planilla(); } catch (e) { msg('importMsg', e.message, true); }
+    b.textContent = 'Descargar Excel'; b.disabled = !visibles.length;
+  });
 
   /* ---------- Controles ---------- */
   function readPct(el, fallback) {
