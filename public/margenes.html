@@ -169,12 +169,36 @@ a.btn { text-decoration: none; }
 .login .err { color: var(--bad); min-height: 1.4em; margin: 0; font-size: 13px; }
 .s2 a { color: inherit; }
 .sku.none { color: var(--bad); }
-select.colf { margin-top: 4px; font: 500 12px var(--font-body); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 3px 4px; max-width: 156px; }
 .solapas { display: flex; gap: 4px; background: #1E3FAE; margin-top: -24px; box-shadow: 0 0 0 100vmax #1E3FAE; clip-path: inset(0 -100vmax); }
 .solapas a { font-weight: 600; font-size: 14px; color: #D5E0FF; text-decoration: none; padding: 13px 14px 11px; border-bottom: 3px solid transparent; }
 .solapas a:hover { color: #fff; }
 .solapas a[aria-current] { color: #fff; border-bottom-color: #fff; }
 .solapas a:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+/* La tabla entra completa: anchos en % y textos que bajan de renglón */
+.wrap { max-width: 1760px; }
+.tablewrap table { table-layout: fixed; min-width: 0; }
+.tablewrap :is(th, td) { padding: 8px 7px; white-space: normal; overflow-wrap: break-word; font-size: 13px; }
+.tablewrap :is(th, td):first-child { padding-left: 12px; }
+.tablewrap tr.opt td:first-child { padding-left: 20px; }
+.tablewrap td.empty { font-size: 14px; }
+.thb .src { font-size: 9.5px; letter-spacing: .03em; }
+.thb .lb { line-height: 1.25; }
+.nm { max-width: 100%; white-space: nowrap; }
+input.hip { width: 100%; min-width: 0; padding: 5px 6px; font-size: 12.5px; }
+.btn-edit, .btn-apply { margin-left: 4px; }
+.pill { padding: 1px 6px; }
+.fbtn { display: inline-flex; margin-top: 4px; padding: 3px 5px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--muted); cursor: pointer; }
+.fbtn:hover { background: var(--soft); color: var(--ink); }
+.fbtn.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.fbtn:focus-visible, #pop :is(input, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#pop { position: fixed; z-index: 40; width: 240px; display: grid; gap: 10px; padding: 14px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(20, 32, 43, .18); }
+#pop label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; min-width: 0; }
+#pop label.ck { display: flex; gap: 8px; align-items: center; font-size: 13px; font-weight: 400; }
+#pop :is(input:not([type="checkbox"]), select) { width: 100%; min-width: 0; font: 400 14px var(--font-body); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+#pop .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#pop .btn { justify-content: center; }
+@media (max-width: 1320px) { .tablewrap :is(th, td) { padding-inline: 5px; font-size: 12px; } .sku { font-size: 11px; } input.hip { font-size: 11.5px; padding-inline: 4px; } .thb .lb { font-size: 11px; } .thb .src { font-size: 8.5px; letter-spacing: 0; } .s2 { font-size: 10.5px; } }
+@media (max-width: 1000px) { .tablewrap table { min-width: 1000px; } }
 </style>
 </head>
 <body>
@@ -250,6 +274,8 @@ select.colf { margin-top: 4px; font: 500 12px var(--font-body); background: var(
     </div>
   </div>
 
+  <div class="chips" id="activos" role="group" aria-label="Filtros de columnas puestos" hidden></div>
+
   <div class="tablewrap">
     <table aria-label="Publicaciones, stock y márgenes">
       <thead id="thead"></thead>
@@ -262,11 +288,13 @@ select.colf { margin-top: 4px; font: 500 12px var(--font-body); background: var(
     <p><b>Sistema</b>: lo cargás vos desde tu sistema. <b>ML</b>: sale de Mercado Libre. <b>Calculado</b>: lo resuelve el panel. <b>Simulación</b>: lo escribís vos.</p>
     <p>Al precio de venta se le resta el IVA, los ingresos brutos, la comisión por venta, la comisión por cuotas y el envío. Ese resultado se divide por el costo de la mercadería en pesos (USD × tipo de cambio) y se resta 1: es el margen sobre el costo. Si queda $ 135 y la mercadería costó $ 100, el margen es 35%. Las dos comisiones se muestran sin IVA: la que informa Mercado Libre se divide por 1,21 (un 16% queda en 13,22%).</p>
     <p>Si un producto tiene varias opciones de venta, la línea principal muestra la opción activa que menos margen deja (si no hay ninguna activa, la pausada). Desplegala para ver todas y para escribir un precio hipotético.</p>
+    <p>Filtros: el embudo de cada columna filtra por texto, estado, cuotas o un rango desde/hasta. Se combinan entre sí y miran cada opción de venta, salvo Ventas, que mira el total del producto.</p>
     <p>Precio hipotético: escribí un precio en cualquier fila y el margen hipotético se recalcula con las comisiones por venta y por cuotas de esa publicación, el mismo envío, el IVA y los ingresos brutos. Los precios que escribas quedan guardados en este navegador.</p>
     <p>El IVA es el que está incluido en el precio publicado (precio − precio ÷ 1,21). Ingresos brutos se calcula sobre el precio sin IVA.</p>
   </div>
 </div>
 
+<div id="pop" role="dialog" aria-labelledby="popT" hidden></div>
 <dialog id="applyDlg" aria-labelledby="applyTitle"><h3 id="applyTitle">Aplicar precio en una promoción</h3><div id="applyBody"></div></dialog>
 <script>
 (function () {
@@ -344,20 +372,21 @@ select.colf { margin-top: 4px; font: 500 12px var(--font-body); background: var(
     { id: 'sinpub', t: 'Sin publicar' },
     { id: 'sinrot', t: 'Sin ventas con stock' }
   ];
+  // f: tipo de filtro (texto, lista, cuotas o rango; pct: el rango se escribe en %). w: ancho en %.
   var COLS = [
-    { k: 'sku', l: 'Producto', s: 'Sistema', left: true },
-    { k: 'estado', l: 'Estado', s: 'ML', left: true },
-    { k: 'ventas', l: 'Ventas 30 d', s: 'ML' },
-    { k: 'stock', l: 'Stock', s: 'Sistema', sys: true },
-    { k: 'costo', l: 'Costo USD', s: 'Sistema', sys: true },
-    { k: 'costoArs', l: 'Costo en pesos', s: 'Calculado' },
-    { k: 'comVenta', l: 'Comisión por venta', s: 'ML' },
-    { k: 'comCuotas', l: 'Comisión por cuotas', s: 'ML', filter: 'cuotas' },
-    { k: 'envio', l: 'Envío', s: 'ML' },
-    { k: 'precio', l: 'Precio de venta', s: 'ML' },
-    { k: 'mpct', l: 'Margen s/ costo mercadería', s: 'Calculado' },
-    { k: 'hip', l: 'Precio hipotético', s: 'Simulación' },
-    { k: 'mhip', l: 'Margen hipotético', s: 'Simulación' }
+    { k: 'sku', l: 'Producto', s: 'Sistema', left: true, w: 14.5, f: 'texto' },
+    { k: 'estado', l: 'Estado', s: 'ML', left: true, w: 7, f: 'lista' },
+    { k: 'ventas', l: 'Ventas 30\u00a0d', s: 'ML', w: 5.8, f: 'rango' },
+    { k: 'stock', l: 'Stock', s: 'Sistema', sys: true, w: 7.7, f: 'rango' },
+    { k: 'costo', l: 'Costo USD', s: 'Sistema', sys: true, w: 6.3, f: 'rango' },
+    { k: 'costoArs', l: 'Costo en pesos', s: 'Calculado', w: 7.2, f: 'rango' },
+    { k: 'comVenta', l: 'Comisión por venta', s: 'ML', w: 7.4, f: 'rango', pct: true },
+    { k: 'comCuotas', l: 'Comisión por cuotas', s: 'ML', w: 7.6, f: 'cuotas', pct: true },
+    { k: 'envio', l: 'Envío', s: 'ML', w: 6.2, f: 'rango' },
+    { k: 'precio', l: 'Precio de venta', s: 'ML', w: 8.3, f: 'rango' },
+    { k: 'mpct', l: 'Margen s/ costo', s: 'Calculado', w: 7.4, f: 'rango', pct: true },
+    { k: 'hip', l: 'Precio hipotético', s: 'Simulación', w: 7.3, f: 'rango' },
+    { k: 'mhip', l: 'Margen hipotético', s: 'Simulación', w: 7.3, f: 'rango', pct: true }
   ];
 
   var money = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
@@ -374,7 +403,7 @@ select.colf { margin-top: 4px; font: 500 12px var(--font-body); background: var(
 
   var LS = 'panel-margenes-v2';
   var mode = 'demo'; // demo | live
-  var state = { ml: [], sys: {}, sysAt: null, hip: {}, min: 15, tc: 1450, iva: 21, iibb: 5, synced: null, open: {}, filter: 'todas', cuotas: 'todas', q: '', key: 'prio', dir: 1, conn: null, error: null, resume: false, syncing: false };
+  var state = { ml: [], sys: {}, sysAt: null, hip: {}, min: 15, tc: 1450, iva: 21, iibb: 5, synced: null, open: {}, filter: 'todas', cuotas: 'todas', cf: {}, q: '', key: 'prio', dir: 1, conn: null, error: null, resume: false, syncing: false };
   var saved = {};
   try { saved = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) {}
   if (typeof saved.min === 'number') state.min = saved.min;
@@ -472,12 +501,44 @@ select.colf { margin-top: 4px; font: 500 12px var(--font-body); background: var(
   }
 
   var CUOTAS = [['todas', 'Todas'], ['0', 'Sin cuotas'], ['3', '3 cuotas'], ['6', '6 cuotas'], ['9', '9 cuotas'], ['12', '12 cuotas'], ['3-12', '3 a 12 (interés bajo)']];
-  function cuotasSelect(all) {
-    var n = {};
-    all.forEach(function (c) { if (c.r.cuotas != null) n[c.r.cuotas] = (n[c.r.cuotas] || 0) + 1; });
-    return '<select class="colf" data-filter="cuotas" aria-label="Filtrar por cuotas">' + CUOTAS.map(function (o) {
-      return '<option value="' + o[0] + '"' + (state.cuotas === o[0] ? ' selected' : '') + '>' + o[1] + (o[0] === 'todas' ? '' : ' (' + (n[o[0]] || 0) + ')') + '</option>';
-    }).join('') + '</select>';
+  var ESTADOS = [['activa', 'Activa'], ['pausada', 'Pausada'], ['sin publicar', 'Sin publicar'], ['sin consultar', 'Sin consultar']];
+  var EMB = '<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M1 1.5h10L7.2 6.2V10.5L4.8 9.3V6.2z" fill="currentColor"/></svg>';
+  function col(k) { return COLS.filter(function (c) { return c.k === k; })[0]; }
+  function colActiva(k) { return !!state.cf[k] || (k === 'comCuotas' && state.cuotas !== 'todas'); }
+  // Valor que se compara en cada columna. Ventas usa el total del SKU, que es lo que muestra la línea principal.
+  function valFiltro(c, k, totales) {
+    var iva = 1 + state.iva / 100;
+    if (k === 'comVenta') return c.pub ? c.r.pctVenta / iva : null;
+    if (k === 'comCuotas') return c.pub ? (c.r.pctCuotas || 0) / iva : null;
+    if (k === 'ventas') { var t = totales[skuKey(c.r.sku)]; return t == null ? c.r.ventas : t; }
+    if (k === 'envio') return c.pub ? c.r.envio : null;
+    return val(c, k);
+  }
+  function pasaCols(c, totales) {
+    return Object.keys(state.cf).every(function (k) {
+      var f = state.cf[k], d = col(k);
+      if (f.txt) return norm((c.r.sku || '') + ' ' + (c.r.nombre || '') + ' ' + (c.r.itemId || '')).indexOf(norm(f.txt)) > -1;
+      if (f.lista) return f.lista.indexOf(c.r.estado) > -1;
+      var v = valFiltro(c, k, totales);
+      if (v == null) return false;
+      v = d.pct ? Math.round(v * 1e4) / 100 : Math.round(v * 100) / 100;
+      return (f.min == null || v >= f.min) && (f.max == null || v <= f.max);
+    });
+  }
+  function textoFiltro(k) {
+    var f = state.cf[k], d = col(k), u = d.pct ? '%' : '', out = [];
+    var n = function (x) { return String(x).replace('.', ',') + u; };
+    if (f && f.txt) out.push('contiene “' + f.txt + '”');
+    else if (f && f.lista) out.push(f.lista.length ? ESTADOS.filter(function (e) { return f.lista.indexOf(e[0]) > -1; }).map(function (e) { return e[1]; }).join(' o ') : 'ninguno');
+    else if (f) out.push(f.min != null && f.max != null ? 'de ' + n(f.min) + ' a ' + n(f.max) : f.min != null ? 'desde ' + n(f.min) : 'hasta ' + n(f.max));
+    if (k === 'comCuotas' && state.cuotas !== 'todas') out.unshift(CUOTAS.filter(function (o) { return o[0] === state.cuotas; })[0][1]);
+    return d.l + ': ' + out.join(', ');
+  }
+  function borrarFiltro(k) { delete state.cf[k]; if (k === 'comCuotas') state.cuotas = 'todas'; }
+  function dibujarActivos() {
+    var l = COLS.filter(function (c) { return colActiva(c.k); });
+    $('activos').hidden = !l.length;
+    $('activos').innerHTML = l.map(function (c) { return '<button type="button" class="chip" data-quitar="' + c.k + '" title="Quitar este filtro">' + esc(textoFiltro(c.k)) + ' <b aria-hidden="true">×</b></button>'; }).join('') + (l.length ? '<button type="button" class="btn" data-quitar="*">Limpiar filtros</button>' : '');
   }
 
   var cache = {}, visibles = [];
@@ -506,17 +567,21 @@ select.colf { margin-top: 4px; font: 500 12px var(--font-body); background: var(
       return '<button type="button" class="chip' + (f.key ? ' key' : '') + '" data-f="' + f.id + '" aria-pressed="' + (state.filter === f.id) + '" title="' + (f.key ? 'Publicaciones pausadas en Mercado Libre que tienen stock en tu sistema' : '') + '">' + f.t + ' <b>' + counts[f.id] + '</b></button>';
     }).join('');
 
-    var q = state.q.trim().toLowerCase();
+    var q = norm(state.q);
+    var totales = {};
+    all.forEach(function (c) { var k = skuKey(c.r.sku); if (k) totales[k] = (totales[k] || 0) + c.r.ventas; });
     var rows = all.filter(function (c) {
+      if (!pasaCols(c, totales)) return false;
       if (state.filter !== 'todas' && c.flags.indexOf(state.filter) < 0) return false;
       if (state.cuotas !== 'todas' && String(c.r.cuotas == null ? '' : c.r.cuotas) !== state.cuotas) return false;
-      if (q && ((c.r.sku || '') + ' ' + (c.r.nombre || '') + ' ' + (c.r.itemId || '')).toLowerCase().indexOf(q) < 0) return false;
+      if (q && norm((c.r.sku || '') + ' ' + (c.r.nombre || '') + ' ' + (c.r.itemId || '')).indexOf(q) < 0) return false;
       return true;
     }).sort(cmp);
 
     $('thead').innerHTML = '<tr>' + COLS.map(function (col) {
       var sorted = state.key === col.k ? (state.dir === 1 ? 'ascending' : 'descending') : 'none';
-      return '<th class="' + (col.left ? 'l' : '') + '" aria-sort="' + sorted + '"><button type="button" class="thb" data-k="' + col.k + '"><span class="src' + (col.s === 'Sistema' || col.s === 'Simulación' ? ' sys' : '') + '">' + col.s + '</span><span class="lb">' + col.l + '</span></button>' + (col.filter === 'cuotas' ? cuotasSelect(all) : '') + '</th>';
+      var on = colActiva(col.k);
+      return '<th class="' + (col.left ? 'l' : '') + '" style="width:' + col.w + '%" aria-sort="' + sorted + '"><button type="button" class="thb" data-k="' + col.k + '"><span class="src' + (col.s === 'Sistema' || col.s === 'Simulación' ? ' sys' : '') + '">' + col.s + '</span><span class="lb">' + col.l + '</span></button><button type="button" class="fbtn' + (on ? ' on' : '') + '" data-fil="' + col.k + '" aria-haspopup="dialog" aria-label="Filtrar ' + col.l + (on ? ' (filtro puesto)' : '') + '" title="Filtrar">' + EMB + '</button></th>';
     }).join('') + '</tr>';
 
     var groups = {};
@@ -544,6 +609,7 @@ select.colf { margin-top: 4px; font: 500 12px var(--font-body); background: var(
     units.forEach(function (u) { visibles = visibles.concat(u.shown); });
     $('btnXls').disabled = !visibles.length;
     $('tbody').innerHTML = rows.length ? lines.join('') : '<tr><td class="empty" colspan="' + COLS.length + '">' + (all.length ? 'Ningún producto coincide con el filtro.' : 'Todavía no hay datos. Conectá Mercado Libre, actualizá y cargá el CSV del sistema.') + '</td></tr>';
+    dibujarActivos();
     $('count').textContent = 'Mostrando ' + rows.length + ' de ' + all.length + ' filas.';
   }
 
@@ -750,13 +816,65 @@ select.colf { margin-top: 4px; font: 500 12px var(--font-body); background: var(
     var b = e.target.closest('[data-f]'); if (!b) return;
     state.filter = b.getAttribute('data-f'); render();
   });
-  $('thead').addEventListener('change', function (e) {
-    if (e.target.getAttribute && e.target.getAttribute('data-filter') === 'cuotas') { state.cuotas = e.target.value; render(); }
-  });
   $('thead').addEventListener('click', function (e) {
+    var fb = e.target.closest('[data-fil]'); if (fb) { abrirFiltro(fb.getAttribute('data-fil')); return; }
     var b = e.target.closest('[data-k]'); if (!b) return;
     var k = b.getAttribute('data-k');
     if (state.key === k) state.dir = -state.dir; else { state.key = k; state.dir = 1; }
+    render();
+  });
+
+  /* ---------- Filtros por columna ---------- */
+  var filAbierto = null;
+  function abrirFiltro(k) {
+    if (filAbierto === k) { cerrarFiltro(true); return; }
+    filAbierto = k;
+    var d = col(k), f = state.cf[k] || {}, h = '<b id="popT">' + d.l + '</b>', u = d.pct ? ' (%)' : k === 'costo' ? ' (USD)' : /^(costoArs|envio|precio|hip)$/.test(k) ? ' ($)' : '';
+    if (d.f === 'texto') h += '<label>Contiene<input type="search" data-p="txt" value="' + esc(f.txt || '') + '" placeholder="SKU, nombre o MLA"></label>';
+    if (d.f === 'lista') h += ESTADOS.map(function (e) { return '<label class="ck"><input type="checkbox" data-p="lista" value="' + e[0] + '"' + (!f.lista || f.lista.indexOf(e[0]) > -1 ? ' checked' : '') + '>' + e[1] + '</label>'; }).join('');
+    if (d.f === 'cuotas') h += '<label>Opción de venta<select data-p="cuotas">' + CUOTAS.map(function (o) { return '<option value="' + o[0] + '"' + (state.cuotas === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>';
+    if (d.f === 'rango' || d.f === 'cuotas') h += '<div class="dos"><label>Desde' + u + '<input type="number" step="any" data-p="min" value="' + (f.min == null ? '' : f.min) + '"></label><label>Hasta' + u + '<input type="number" step="any" data-p="max" value="' + (f.max == null ? '' : f.max) + '"></label></div>';
+    h += '<div class="dos"><button type="button" class="btn" data-p-borrar="1">Borrar</button><button type="button" class="btn primary" data-p-ok="1">Listo</button></div>';
+    var p = $('pop'); p.innerHTML = h; p.hidden = false; ubicarFiltro();
+    var i = p.querySelector('input,select'); if (i) i.focus();
+  }
+  function ubicarFiltro() {
+    var b = filAbierto && document.querySelector('[data-fil="' + filAbierto + '"]'), p = $('pop'); if (!b) return;
+    var q = b.getBoundingClientRect();
+    p.style.left = Math.max(8, Math.min(q.right - p.offsetWidth, document.documentElement.clientWidth - p.offsetWidth - 8)) + 'px';
+    p.style.top = Math.max(8, Math.min(q.bottom + 6, window.innerHeight - p.offsetHeight - 8)) + 'px';
+  }
+  function cerrarFiltro(foco) {
+    var k = filAbierto; filAbierto = null; $('pop').hidden = true;
+    if (foco && k) { var b = document.querySelector('[data-fil="' + k + '"]'); if (b) b.focus(); }
+  }
+  function leerFiltro() {
+    var k = filAbierto, p = $('pop'), q = function (n) { return p.querySelector('[data-p="' + n + '"]'); }, f = null;
+    if (q('txt')) f = q('txt').value.trim() ? { txt: q('txt').value } : null;
+    else if (q('lista')) {
+      var l = Array.prototype.filter.call(p.querySelectorAll('[data-p="lista"]'), function (x) { return x.checked; }).map(function (x) { return x.value; });
+      f = l.length === ESTADOS.length ? null : { lista: l };
+    } else {
+      var n = function (x) { var v = parseFloat(x.value); return isNaN(v) ? null : v; }, a = n(q('min')), b = n(q('max'));
+      f = a == null && b == null ? null : { min: a, max: b };
+      if (q('cuotas')) state.cuotas = q('cuotas').value;
+    }
+    if (f) state.cf[k] = f; else delete state.cf[k];
+    render(); ubicarFiltro();
+  }
+  $('pop').addEventListener('input', leerFiltro);
+  $('pop').addEventListener('keydown', function (e) { if (e.key === 'Escape' || (e.key === 'Enter' && e.target.tagName === 'INPUT')) { e.preventDefault(); cerrarFiltro(true); } });
+  $('pop').addEventListener('click', function (e) {
+    if (e.target.closest('[data-p-borrar]')) { borrarFiltro(filAbierto); render(); cerrarFiltro(true); }
+    else if (e.target.closest('[data-p-ok]')) cerrarFiltro(true);
+  });
+  document.addEventListener('mousedown', function (e) { if (filAbierto && !e.target.closest('#pop') && !e.target.closest('[data-fil]')) cerrarFiltro(false); });
+  window.addEventListener('scroll', function () { if (filAbierto) ubicarFiltro(); }, true);
+  window.addEventListener('resize', function () { if (filAbierto) ubicarFiltro(); });
+  $('activos').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-quitar]'); if (!b) return;
+    var k = b.getAttribute('data-quitar');
+    if (k === '*') { state.cf = {}; state.cuotas = 'todas'; } else borrarFiltro(k);
     render();
   });
 
