@@ -32,6 +32,8 @@ export const items = [
       { id: 82, seller_custom_field: null, available_quantity: 2, attributes: [{ id: 'SELLER_SKU', value_name: 'DB36-9A' }] },
     ],
   }),
+  // Para probar varias promociones vigentes a la vez (ver promos)
+  ...['MLA2020', 'MLA2021', 'MLA2022'].map((id) => P(id, 'PROMO-' + id.slice(3), 'Reloj de prueba ' + id, 100000, 5)),
   P('MLA2010', 'F-91W-1', 'Reloj Casio F-91W Clásico', 39900, 12, { catalog_listing: true, item_relations: [{ id: 'MLA2003', variation_id: null, stock_relation: 1 }] }),
 ];
 // Catálogo sincronizado: el stock de MLA2003 y MLA2010 es el mismo.
@@ -61,6 +63,12 @@ const promos = {
   MLA2005: [{ id: 'PD-1', type: 'PRICE_DISCOUNT', status: 'started', name: 'Descuento propio', price: 53900, original_price: 59900, finish_date: '2026-12-28T02:59:59Z' }],
   MLA2006: [{ id: 'P-DEAL-NAV', type: 'DEAL', status: 'candidate', name: 'Navidad', original_price: 54900, min: 38000, max: 52000, finish_date: '2026-12-26T02:59:59Z' },
     { id: 'P-DOD', type: 'DOD', status: 'candidate', name: 'Oferta del día' }],
+  // campaña a 70.000 y descuento propio a 65.000
+  MLA2020: [{ id: 'P-DEAL-NAV', type: 'DEAL', status: 'started', name: 'Navidad', price: 70000, original_price: 100000, min: 40000, max: 95000 }, { id: 'PD-20', type: 'PRICE_DISCOUNT', status: 'started', price: 65000, original_price: 100000, finish_date: '2099-01-01T00:00:00Z' }],
+  // además, una automática de Mercado Libre a 60.000
+  MLA2021: [{ id: 'P-DEAL-NAV', type: 'DEAL', status: 'started', name: 'Navidad', price: 70000, original_price: 100000, min: 40000, max: 95000 }, { id: 'P-SMART', type: 'SMART', status: 'started', name: 'Automática', price: 60000 }],
+  // el descuento propio no puede llegar al precio + 1.000 (menos de 5% de descuento)
+  MLA2022: [{ id: 'P-DEAL-NAV', type: 'DEAL', status: 'started', name: 'Navidad', price: 70000, original_price: 100000, min: 40000, max: 95000 }, { id: 'PD-22', type: 'PRICE_DISCOUNT', status: 'started', price: 65000, original_price: 100000, finish_date: '2099-01-01T00:00:00Z' }],
 };
 const finalPrice = (it) => {
   const vig = (promos[it.id] || []).filter((p) => p.status === 'started' && p.price);

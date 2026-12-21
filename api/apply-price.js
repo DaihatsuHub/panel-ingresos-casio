@@ -2,7 +2,9 @@ import { send, requireAuth } from '../lib/http.js';
 import { validTokens, MlError } from '../lib/ml.js';
 import { revisar, aplicar } from '../lib/promo.js';
 
-// POST { itemId, price, mode: 'preview' | 'apply', promoId, expected, confirm }
+// POST { itemId, price, mode: 'preview' | 'apply', promoId, expected, confirm, ajustar: [promoId], sacar: [promoId] }
+const ids = (x) => (Array.isArray(x) ? x.slice(0, 30).map(String) : []);
+
 export default async function handler(req, res) {
   if (!requireAuth(req, res)) return;
   if (req.method !== 'POST') return send(res, 405, { error: 'Método no permitido' });
@@ -19,11 +21,12 @@ export default async function handler(req, res) {
       if (!(expected > 0)) return send(res, 400, { error: 'Falta el precio que estabas viendo.' });
       const promoId = String(b.promoId || '');
       if (!promoId) return send(res, 400, { error: 'Elegí en qué promoción aplicar el precio.' });
-      const r = await aplicar(itemId, promoId, price, expected, tokens);
+      const r = await aplicar(itemId, promoId, price, expected, tokens, ids(b.ajustar), ids(b.sacar));
       return send(res, 200, r);
     }
     const r = await revisar(itemId, price, tokens);
     for (const o of r.opciones) { delete o._p; delete o._fin; delete o._finRest; delete o._quitar; }
+    for (const f of r.frenan) delete f._op;
     return send(res, 200, r);
   } catch (e) {
     return send(res, e instanceof MlError && e.status >= 400 && e.status < 600 ? e.status : 500, { error: e.message });
