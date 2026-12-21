@@ -1,4 +1,31 @@
-# Ingresos Casio: stock y precios en Mercado Libre
+# Panel de Mercado Libre
+
+Una sola página con tres solapas, una contraseña y una conexión con Mercado Libre:
+
+| Solapa | Dirección | Qué muestra | Archivo que usa |
+|---|---|---|---|
+| **Panel principal** | `/` | Todos los productos sin Casio: pausadas con stock, más vendidos, por quedarse sin stock, los que más bajaron y margen bajo | Excel del sistema, guardado en el servidor |
+| **Márgenes** | `/margenes.html` | Precio, comisiones, envío y margen por publicación | CSV del sistema, guardado en cada navegador |
+| **Ingreso Casio** | `/casio.html` | Stock y precios de los relojes que entraron | Excel del sistema, guardado en el servidor |
+
+- **Datos separados:** Ingreso Casio y la conexión usan el prefijo `casio:` en la base. Las otras dos solapas usan las claves del antiguo proyecto Panel-Margenes, así que si la base es la misma conservan sus datos.
+- **Tipo de cambio:** Panel principal y Márgenes comparten uno, guardado en cada navegador. Ingreso Casio tiene el suyo, guardado en el servidor.
+- **Permisos en Mercado Libre:** los de Ingreso Casio (más abajo) y lectura de ventas. Preguntas y reclamos necesitan su propio permiso; si falta, el panel lo avisa en ese dato.
+- **Funciones en Vercel:** el plan gratuito admite 12 y se usan 11.
+
+## Panel principal
+
+- **Actualización:** con la página abierta, cada 3 minutos revisa ventas de hoy, pausas y reactivaciones, preguntas y reclamos. Precios, comisiones y publicaciones nuevas se leen con "Actualizar todo", que también corre solo si pasaron más de 12 horas.
+- **Casio:** se excluye por la Marca de la publicación (Casio, G-Shock, Baby-G, Edifice, Pro Trek) y por los SKU de esas publicaciones.
+- **Ignorados:** vuelven a alertar cuando un Excel nuevo trae más stock que el anterior.
+- **Margen:** (precio − IVA − ingresos brutos − comisiones sin IVA − envío) ÷ costo en pesos − 1.
+- **Desvío:** ventas de los últimos 7 días completos ÷ esperadas − 1. Esperadas = semana anterior × (1 + variación del total sin Casio).
+
+Código: `public/index.html`, `panel.js`, `calc.js`, `lector.js`, `lib/panel.js` y `api/panel.js`. Márgenes: `public/margenes.html`, `lib/margenes.js` y `api/margenes.js`.
+
+---
+
+# Solapa Ingreso Casio: stock y precios en Mercado Libre
 
 Panel web para cargar en Mercado Libre el stock y el precio de los relojes que entraron.
 
@@ -9,7 +36,7 @@ Panel web para cargar en Mercado Libre el stock y el precio de los relojes que e
 
 El archivo del sistema y el tipo de cambio quedan guardados en el servidor, así que todos los que entran con la contraseña ven lo mismo. Los precios de simulación y los stocks escritos sin enviar quedan solo en el navegador de cada uno.
 
-Está hecho sobre la misma base que el Panel de márgenes. Es un proyecto aparte, con su propia aplicación de Mercado Libre. Puede compartir la base de datos del otro panel sin mezclar datos.
+Las instrucciones de instalación que siguen valen para las tres solapas.
 
 ## Publicarlo en Vercel (paso a paso)
 
@@ -57,7 +84,7 @@ En *Deployments*, abrí el último y elegí **Redeploy**, para que tome las vari
 
 ## Ver en ML (Planeta Zenok)
 
-Debajo del precio de venta final, cada modelo tiene un link **Ver en ML**. Abre en Mercado Libre la búsqueda de ese SKU dentro de la tienda oficial de Planeta Zenok, para ver a cuánto lo vende. El panel no lee ese precio solo: Mercado Libre no deja que la aplicación consulte publicaciones ni catálogos de otros vendedores (responde 403). Para cambiar de tienda, editá `COMPETENCIA` en `public/index.html` con el nombre que aparece en la dirección `mercadolibre.com.ar/tienda/...`.
+Debajo del precio de venta final, cada modelo tiene un link **Ver en ML**. Abre en Mercado Libre la búsqueda de ese SKU dentro de la tienda oficial de Planeta Zenok, para ver a cuánto lo vende. El panel no lee ese precio solo: Mercado Libre no deja que la aplicación consulte publicaciones ni catálogos de otros vendedores (responde 403). Para cambiar de tienda, editá `COMPETENCIA` en `public/casio.html` con el nombre que aparece en la dirección `mercadolibre.com.ar/tienda/...`.
 
 ## Subir o bajar el precio
 
@@ -100,7 +127,7 @@ npm run dev     # panel local en http://localhost:3000 (sin base de datos real)
 
 ## Estructura
 
-- `public/index.html`: el panel. `public/vendor/xlsx.full.min.js`: lector de Excel (SheetJS 0.18.5). Solo se carga cuando abrís un archivo Excel.
+- `public/casio.html`: esta solapa. `public/vendor/xlsx.full.min.js`: lector de Excel (SheetJS 0.18.5). Solo se carga cuando abrís un archivo Excel.
 - `api/`: funciones del servidor: `session`, `ml-login`, `ml-callback`, `data`, `sync`, `system` (archivo del sistema), `settings` (tipo de cambio e impuestos), `update-stock`, `apply-price`.
 - `lib/`: acceso a Mercado Libre, actualización por etapas, stock, promociones, sesión y almacenamiento.
 - `dev/`: Mercado Libre simulado y pruebas.

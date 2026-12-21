@@ -1,7 +1,19 @@
 {
   "functions": {
-    "api/sync.js": { "maxDuration": 60 },
-    "api/apply-price.js": { "maxDuration": 30 },
-    "api/update-stock.js": { "maxDuration": 30 }
+    "api/sync.js": {
+      "maxDuration": 60
+    },
+    "api/apply-price.js": {
+      "maxDuration": 30
+    },
+    "api/update-stock.js": {
+      "maxDuration": 30
+    },
+    "api/panel.js": {
+      "maxDuration": 60
+    },
+    "api/margenes.js": {
+      "maxDuration": 60
+    }
   }
 }
