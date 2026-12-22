@@ -116,6 +116,7 @@ export function bajas(m, cfg) {
   for (const g of m.skus) {
     const s1 = suma(g.dias, 1, 7), s0 = suma(g.dias, 8, 14);
     if (!g.activas || s0 < cfg.minSemana || s1 >= s0) continue;
+    if (m.sis.size && !(g.stockHoy > 0)) continue; // sin stock en tu sistema: la baja se explica sola
     const esperadas = vt == null ? null : s0 * (1 + vt);
     const p1 = s1 ? suma(g.fact, 1, 7) / s1 : null, p0 = suma(g.fact, 8, 14) / s0;
     lista.push({ g, s1, s0, variacion: s1 / s0 - 1, esperadas, desvio: esperadas > 0 ? s1 / esperadas - 1 : null, precio: p1 ? p1 / p0 - 1 : null });

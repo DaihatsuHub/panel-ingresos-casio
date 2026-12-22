@@ -128,7 +128,7 @@ function dibujar() {
   }
   // 4. Los que más bajaron
   const ba = C.bajas(M, cfg);
-  h += seccion('ba', 'Los que más bajaron', [ba.vt == null ? 'Última semana contra la anterior' : `Última semana contra la anterior. Total: ${pct(ba.vt, 1)}`, ba.vt == null ? 'Últimos 7 días completos contra los 7 anteriores.' : `Últimos 7 días completos contra los 7 anteriores. El total (${AMBITO}) pasó de ${nf.format(ba.t0)} a ${nf.format(ba.t1)} unidades (${pct(ba.vt, 1)}). El desvío compara cada producto con lo que habría vendido si seguía al total.`], ajuste('minSemana', 'Con al menos', 'ventas previas'),
+  h += seccion('ba', 'Los que más bajaron', [ba.vt == null ? 'Última semana contra la anterior' : `Última semana contra la anterior. Total: ${pct(ba.vt, 1)}`, ba.vt == null ? 'Últimos 7 días completos contra los 7 anteriores.' : `Últimos 7 días completos contra los 7 anteriores. El total (${AMBITO}) pasó de ${nf.format(ba.t0)} a ${nf.format(ba.t1)} unidades (${pct(ba.vt, 1)}). El desvío compara cada producto con lo que habría vendido si seguía al total. Solo productos con stock en tu sistema.`], ajuste('minSemana', 'Con al menos', 'ventas previas'),
     th([['Producto'], ['Semana<br>anterior'], ['Última<br>semana'], ['Variación'], ['Esperadas'], ['Desvío'], ['Posible causa', 1]]),
     ba.lista.map((x) => {
       const g = x.g, ps = g.ops.filter((o) => o.estado === 'pausada'), ca = [];

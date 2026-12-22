@@ -375,24 +375,39 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
     return out;
   }
 
-  // Publicaciones del mismo SKU con los mismos datos (precio, promo, cuotas, stock y estado) son casi siempre
-  // la tradicional y la de catálogo sincronizadas: se muestran en una sola fila. El stock se envía a todas.
+  // Una sola fila por publicación sincronizada:
+  // 1) la de catálogo que Mercado Libre informa sincronizada con una tradicional va con esa tradicional;
+  // 2) además, publicaciones del mismo SKU con los mismos datos (precio, promo, cuotas, stock y estado) se juntan.
+  // El stock se envía a todas.
   function mergeSame(pubs) {
-    var groups = [];
+    var porKey = {}, cats = {}, unidas = {};
+    pubs.forEach(function (p) { porKey[p.key] = p; });
     pubs.forEach(function (p) {
+      if (!p.catalogo) return;
+      var o = (p.rel || []).filter(function (k) { return porKey[k] && !porKey[k].catalogo; })[0];
+      if (!o) return;
+      (cats[o] = cats[o] || []).push(p); unidas[p.key] = 1;
+    });
+    var groups = [];
+    pubs.filter(function (p) { return !unidas[p.key]; }).forEach(function (p) {
       var sig = [p.precio, p.precioLista || '', p.cuotas, p.pctCuotas, p.stockMl, p.estado].join('|');
       var g = groups.filter(function (x) { return x.sig === sig; })[0];
       if (g) g.items.push(p); else groups.push({ sig: sig, items: [p] });
     });
     return groups.map(function (g) {
       var it = g.items.slice().sort(function (a, b) { return (a.catalogo ? 1 : 0) - (b.catalogo ? 1 : 0) || String(a.key).localeCompare(String(b.key)); });
-      return Object.assign({}, it[0], { twins: it.slice(1).map(function (x) { return { key: x.key, itemId: x.itemId, url: x.url, catalogo: x.catalogo }; }) });
+      var extra = [];
+      it.forEach(function (x) { extra = extra.concat(cats[x.key] || []); });
+      return Object.assign({}, it[0], { twins: it.slice(1).concat(extra).map(function (x) { return { key: x.key, itemId: x.itemId, url: x.url, catalogo: x.catalogo, precio: x.precio, estado: x.estado }; }) });
     });
   }
   function pubLink(r) { return r.url && /^https:\/\//.test(r.url) ? '<a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.itemId) + '</a>' : esc(r.itemId); }
   function idLine(r) {
     if (!r.itemId) return '';
-    var t = (r.twins || []).map(function (x) { return pubLink(x) + (x.catalogo ? ' (catálogo)' : ''); });
+    var t = (r.twins || []).map(function (x) {
+      var dif = (x.precio && r.precio && Math.abs(x.precio - r.precio) > 1 ? ' a ' + m(x.precio) : '') + (x.estado && x.estado !== r.estado ? ' ' + esc(x.estado) : '');
+      return pubLink(x) + (x.catalogo ? ' (catálogo' + (dif ? ',' + dif : '') + ')' : dif ? ' (' + dif.trim() + ')' : '');
+    });
     return '<span class="s2">' + pubLink(r) + (r.catalogo ? ' (catálogo)' : '') + (t.length ? ' · sincronizada con ' + t.join(', ') : '') + '</span>';
   }
 
