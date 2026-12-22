@@ -177,9 +177,9 @@ dialog .acc { justify-content: flex-end; }
 .cuadros.uno .tw { flex: none; max-height: 72vh; }
 .cuadros.uno .largo { display: block; }
 .cuadros.uno .corto { display: none; }
-@media (max-width: 1100px) { .cuadros section, #s-pa, #s-mv { grid-column: 1 / -1 !important; } }
+@media (max-width: 1360px) { .cuadros section, #s-pa, #s-mv { grid-column: 1 / -1 !important; } }
 @media (max-width: 760px) { .cuadros section, #s-pa, #s-mv { grid-column: 1 / -1 !important; } .cuadros section { height: auto; } .cuadros .tw { flex: none; max-height: 420px; } .kpis { grid-template-columns: 1fr 1fr; } .kpis dd b { font-size: 21px; } .cuadros:not(.uno) .nm { width: 14ch !important; } }
-@media (min-width: 1101px) { .cuadros:not(.uno) #s-pa .nm { width: 19ch; } }
+@media (min-width: 1361px) { .cuadros:not(.uno) #s-pa .nm { width: 19ch; } }
 
 /* ---------- Stock editable ---------- */
 .stk { display: inline-flex; gap: 4px; align-items: center; }
