@@ -204,6 +204,8 @@ input.hip { width: 100%; min-width: 0; padding: 5px 6px; font-size: 12.5px; }
 .ajustes ul { margin: 0 0 8px; padding-left: 18px; } .ajustes li { margin-bottom: 6px; }
 .aj-ck { display: flex; gap: 6px; align-items: center; margin-top: 4px; font-weight: 600; }
 .aj-no { color: var(--bad); } .aj-si { color: var(--good); }
+.catl { color: var(--accent); }
+.catl a { color: inherit; }
 </style>
 </head>
 <body>
@@ -293,6 +295,7 @@ input.hip { width: 100%; min-width: 0; padding: 5px 6px; font-size: 12.5px; }
     <p><b>Sistema</b>: lo cargás vos desde tu sistema. <b>ML</b>: sale de Mercado Libre. <b>Calculado</b>: lo resuelve el panel. <b>Simulación</b>: lo escribís vos.</p>
     <p>Al precio de venta se le resta el IVA, los ingresos brutos, la comisión por venta, la comisión por cuotas y el envío. Ese resultado se divide por el costo de la mercadería en pesos (USD × tipo de cambio) y se resta 1: es el margen sobre el costo. Si queda $ 135 y la mercadería costó $ 100, el margen es 35%. Las dos comisiones se muestran sin IVA: la que informa Mercado Libre se divide por 1,21 (un 16% queda en 13,22%).</p>
     <p>Si un producto tiene varias opciones de venta, la línea principal muestra la opción activa que menos margen deja (si no hay ninguna activa, la pausada). Desplegala para ver todas y para escribir un precio hipotético.</p>
+    <p>Catálogo: si una publicación de catálogo está sincronizada con una tradicional de la planilla, van en la misma línea. Debajo del número de publicación dice “+ catálogo” y Ventas 30 d suma las dos. Si el precio o el estado de la de catálogo no coinciden, se aclara al lado.</p>
     <p>Filtros: el embudo de cada columna filtra por texto, estado, cuotas o un rango desde/hasta. Se combinan entre sí y miran cada opción de venta, salvo Ventas, que mira el total del producto.</p>
     <p>Precio hipotético: escribí un precio en cualquier fila y el margen hipotético se recalcula con las comisiones por venta y por cuotas de esa publicación, el mismo envío, el IVA y los ingresos brutos. Los precios que escribas quedan guardados en este navegador.</p>
     <p>El IVA es el que está incluido en el precio publicado (precio − precio ÷ 1,21). Ingresos brutos se calcula sobre el precio sin IVA.</p>
@@ -428,9 +431,27 @@ input.hip { width: 100%; min-width: 0; padding: 5px 6px; font-size: 12.5px; }
   }
 
   /* ---------- Unión de datos de Mercado Libre y del sistema ---------- */
+  // Publicaciones de catálogo sincronizadas con una tradicional que está en la planilla: van en la misma línea.
+  function textoBusca(r) { return [r.sku, r.nombre, r.itemId].concat((r.cats || []).map(function (x) { return x.itemId; })).join(' '); }
+  function unirCatalogo(lista) {
+    var porKey = {}, cats = {}, unidas = {};
+    lista.forEach(function (r) { porKey[r.key] = r; });
+    lista.forEach(function (r) {
+      if (!r.cat) return;
+      var o = (r.rel || []).filter(function (k) { return porKey[k] && !porKey[k].cat; })[0];
+      if (!o) return;
+      (cats[o] = cats[o] || []).push(r); unidas[r.key] = 1;
+    });
+    return lista.filter(function (r) { return !unidas[r.key]; }).map(function (r) {
+      if (!cats[r.key]) return r;
+      var x = Object.assign({}, r, { cats: cats[r.key], ventasPropias: r.ventas });
+      cats[r.key].forEach(function (c) { x.ventas += c.ventas || 0; });
+      return x;
+    });
+  }
   function buildRows() {
     var seen = {}, out = [], haveSys = Object.keys(state.sys).length > 0;
-    state.ml.forEach(function (r) {
+    unirCatalogo(state.ml).forEach(function (r) {
       var k = skuKey(r.sku), s = k ? state.sys[k] : null;
       if (haveSys && !s) return; // solo se muestran los SKU del CSV del sistema
       if (k) seen[k] = 1;
@@ -523,7 +544,7 @@ input.hip { width: 100%; min-width: 0; padding: 5px 6px; font-size: 12.5px; }
   function pasaCols(c, totales) {
     return Object.keys(state.cf).every(function (k) {
       var f = state.cf[k], d = col(k);
-      if (f.txt) return norm((c.r.sku || '') + ' ' + (c.r.nombre || '') + ' ' + (c.r.itemId || '')).indexOf(norm(f.txt)) > -1;
+      if (f.txt) return norm(textoBusca(c.r)).indexOf(norm(f.txt)) > -1;
       if (f.lista) return f.lista.indexOf(c.r.estado) > -1;
       var v = valFiltro(c, k, totales);
       if (v == null) return false;
@@ -580,7 +601,7 @@ input.hip { width: 100%; min-width: 0; padding: 5px 6px; font-size: 12.5px; }
       if (!pasaCols(c, totales)) return false;
       if (state.filter !== 'todas' && c.flags.indexOf(state.filter) < 0) return false;
       if (state.cuotas !== 'todas' && String(c.r.cuotas == null ? '' : c.r.cuotas) !== state.cuotas) return false;
-      if (q && norm((c.r.sku || '') + ' ' + (c.r.nombre || '') + ' ' + (c.r.itemId || '')).indexOf(q) < 0) return false;
+      if (q && norm(textoBusca(c.r)).indexOf(q) < 0) return false;
       return true;
     }).sort(cmp);
 
@@ -653,7 +674,12 @@ input.hip { width: 100%; min-width: 0; padding: 5px 6px; font-size: 12.5px; }
     var stockTxt = r.stock == null ? NA : num.format(r.stock);
     if (sub) { stockTxt = '<span class="s2" style="margin:0">' + (r.stockMl != null ? 'ML publica ' + num.format(r.stockMl) + (canEditStock(r) ? '<button type="button" class="btn-edit" data-stock="' + esc(r.key) + '" title="Modificar el stock publicado en Mercado Libre">Editar</button>' : '') : '—') + '</span>'; s2 = ''; }
     var hasSku = String(r.sku || '').trim() !== '';
-    var idLine = r.itemId ? '<span class="s2">' + (r.url ? '<a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.itemId) + '</a>' : esc(r.itemId)) + '</span>' : '';
+    var lnk = function (x) { return x.url ? '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.itemId) + '</a>' : esc(x.itemId); };
+    var idLine = r.itemId ? '<span class="s2">' + lnk(r) + '</span>' : '';
+    (r.cats || []).forEach(function (x) {
+      idLine += '<span class="s2 catl" title="Publicación de catálogo sincronizada con ' + esc(r.itemId) + '. Ventas 30 d incluye las ' + num.format(x.ventas || 0) + ' de catálogo.">+ catálogo ' + lnk(x) +
+        (x.precio && r.precio && Math.abs(x.precio - r.precio) > 1 ? ' · a ' + m(x.precio) : '') + (x.estado !== r.estado ? ' · ' + esc(x.estado) : '') + '</span>';
+    });
     var mc = c.mpct == null ? '' : mgClass(c.mpct);
     var envio = !(r.estado === 'activa' || r.estado === 'pausada') || r.envio == null ? NA : m(r.envio);
     var hipInput = c.pub && c.costoArs != null
@@ -747,6 +773,7 @@ input.hip { width: 100%; min-width: 0; padding: 5px 6px; font-size: 12.5px; }
       ['Producto', 42, null, function (c) { return c.r.nombre; }],
       ['Opción de venta', 16, null, function (c) { return c.r.itemId || c.pub ? opcionTxt(c.r) : null; }],
       ['Publicación', 16, null, function (c) { return c.r.itemId; }],
+      ['Catálogo sincronizado', 20, null, function (c) { return (c.r.cats || []).map(function (x) { return x.itemId; }).join(', ') || null; }],
       ['Estado', 13, null, function (c) { return c.r.estado.charAt(0).toUpperCase() + c.r.estado.slice(1); }],
       ['Ventas 30 días', 14, N, function (c) { return c.r.ventas; }],
       ['Stock sistema', 13, N, function (c) { return c.r.stock; }],
@@ -942,27 +969,42 @@ input.hip { width: 100%; min-width: 0; padding: 5px 6px; font-size: 12.5px; }
       var rr = state.ml.filter(function (x) { return x.key === e0.key; })[0];
       if (rr) { rr.stockMl = j.nuevo; if (v === 0 || (j.estado && j.estado !== j.estadoAntes)) rr.estado = j.estado === 'paused' ? 'pausada' : j.estado === 'active' ? 'activa' : rr.estado; }
       save();
-      dlg('<p class="good">Listo: el stock publicado pasó de ' + num.format(j.anterior) + ' a ' + num.format(j.nuevo) + '.</p>' + (j.estado !== j.estadoAntes ? '<p class="warn">Mercado Libre cambió el estado de la publicación a “' + (j.estado === 'paused' ? 'pausada' : j.estado) + '”.</p>' : '') + '<p class="warn" data-refresco>Actualizando los datos de esta publicación…</p>' + '<div class="row"><button type="button" class="btn primary" data-close="1">Cerrar</button></div>');
+      dlg('<p class="good">Listo: el stock publicado pasó de ' + num.format(j.anterior) + ' a ' + num.format(j.nuevo) + '.</p>' + (j.estado !== j.estadoAntes ? '<p class="warn">Mercado Libre cambió el estado de la publicación a “' + (j.estado === 'paused' ? 'pausada' : j.estado) + '”.</p>' : '') + '<p class="warn" data-refresco>Actualizando los datos de este SKU…</p>' + '<div class="row"><button type="button" class="btn primary" data-close="1">Cerrar</button></div>');
       render();
       refrescarPub(e0.itemId, true);
       return;
     }
     dlg('<p class="bad">' + esc(j.motivo || j.error || 'No se pudo guardar el stock.') + '</p><div class="row"><button type="button" class="btn" data-close="1">Cerrar</button></div>');
   }
-  // Vuelve a leer de Mercado Libre solo esta publicación (precio, comisiones, envío, stock y estado).
+  // Vuelve a leer de Mercado Libre todas las publicaciones del SKU (las sincronizadas y las de catálogo también cambian).
+  function idsDelSku(itemId) {
+    var base = state.ml.filter(function (x) { return x.itemId === itemId; }), ks = {}, ids = {};
+    base.forEach(function (x) { var k = skuKey(x.sku); if (k) ks[k] = 1; });
+    state.ml.forEach(function (x) {
+      if (x.itemId === itemId || ks[skuKey(x.sku)] || (x.rel || []).some(function (k) { return k.split(':')[0] === itemId; })) ids[x.itemId] = 1;
+    });
+    ids[itemId] = 1;
+    return Object.keys(ids).slice(0, 20);
+  }
+  async function leerPubs(ids) {
+    var r = await fetch('/api/margenes', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ refrescar: ids }) });
+    var j = await r.json().catch(function () { return {}; });
+    if (!r.ok) throw new Error(j.error || 'Error ' + r.status);
+    var leidas = j.leidas || ids;
+    state.ml = state.ml.filter(function (x) { return leidas.indexOf(x.itemId) < 0; }).concat(j.rows || []);
+    render();
+    return leidas.length;
+  }
   async function refrescarPub(itemId, aviso) {
     if (mode !== 'live' || !itemId) return;
+    var ids = idsDelSku(itemId), aviso2 = function (t, cls) { var el = $('applyBody').querySelector('[data-refresco]'); if (el) { el.textContent = t; el.className = cls; } };
     try {
-      var r = await fetch('/api/margenes', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ refrescar: [itemId] }) });
-      var j = await r.json().catch(function () { return {}; });
-      if (!r.ok) throw new Error(j.error || 'Error ' + r.status);
-      var leidas = j.leidas || [itemId];
-      state.ml = state.ml.filter(function (x) { return leidas.indexOf(x.itemId) < 0; }).concat(j.rows || []);
-      render();
-      if (aviso) { var el = $('applyBody').querySelector('[data-refresco]'); if (el) { el.textContent = 'Los datos de esta publicación ya están actualizados en la planilla.'; el.className = 'good'; } }
+      var n = await leerPubs(ids);
+      if (aviso) aviso2(n > 1 ? 'Se actualizaron las ' + n + ' publicaciones de este SKU en la planilla.' : 'Los datos de esta publicación ya están actualizados en la planilla.', 'good');
+      // Mercado Libre puede tardar unos segundos en pasar el cambio a las sincronizadas: se vuelven a leer una vez más.
+      if (ids.length > 1) setTimeout(function () { leerPubs(ids).catch(function () {}); }, 12000);
     } catch (e) {
-      var el2 = $('applyBody').querySelector('[data-refresco]');
-      if (el2) { el2.textContent = 'No se pudieron actualizar los datos de la publicación (' + e.message + '). Usá “Actualizar desde Mercado Libre”.'; el2.className = 'bad'; }
+      aviso2('No se pudieron actualizar los datos (' + e.message + '). Usá “Actualizar desde Mercado Libre”.', 'bad');
     }
   }
 

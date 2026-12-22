@@ -240,7 +240,9 @@ async function guardarStock(k, boton) {
   try {
     const j = await api('/api/update-stock', { itemId, variationId, mode: 'apply', quantity: q, confirm: true, expected: o.st ?? undefined });
     if (!j.ok) throw new Error(j.motivo || 'Mercado Libre no aceptó el cambio.');
-    await api('/api/panel', { accion: 'refrescar', ids: [itemId] }).catch(() => {});
+    const ids = [...new Set(o.g.ops.map((x) => x.id))].slice(0, 20); // el SKU completo: las sincronizadas también cambian
+    await api('/api/panel', { accion: 'refrescar', ids }).catch(() => {});
+    if (ids.length > 1) setTimeout(() => api('/api/panel', { accion: 'refrescar', ids }).then(traer).catch(() => {}), 12000);
     await traer();
     msg('msg', j.sinCambio ? `${itemId} ya tenía ${nf.format(q)} de stock.`
       : `Listo: el stock de ${itemId}${o.v ? ` (${o.v})` : ''} pasó de ${nf.format(j.anterior)} a ${nf.format(j.nuevo)}.` + (j.estado === 'active' ? ' La publicación quedó activa.' : j.estado === 'paused' && q > 0 ? ' Sigue pausada: estaba pausada a mano, hay que reactivarla en Mercado Libre.' : ''));
