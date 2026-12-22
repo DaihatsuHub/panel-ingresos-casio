@@ -1,6 +1,10 @@
 # Panel de Mercado Libre
 
-Una sola página con tres solapas, una contraseña y una conexión con Mercado Libre:
+Una sola página con una contraseña y una conexión con Mercado Libre. El menú de arriba tiene dos grupos: **Panel principal** (al pasar el cursor, **Márgenes**) y **CASIO** (al pasar el cursor, **Ingreso Casio**). En pantallas táctiles el desplegable se abre con la flechita.
+
+**Panel CASIO** (`/panel-casio.html`): el mismo formato que el principal, pero solo con las publicaciones de los SKU del Excel de Ingreso Casio, y con el stock y el costo de ese Excel. Usa los mismos datos de Mercado Libre que el principal ("Actualizar todo" sirve para los dos) y tiene sus propios productos ignorados.
+
+
 
 | Solapa | Dirección | Qué muestra | Archivo que usa |
 |---|---|---|---|

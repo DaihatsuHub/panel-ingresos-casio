@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Panel CASIO</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/panel.css">
+<link rel="stylesheet" href="/nav.css">
+</head>
+<body data-modo="casio">
+<div class="login" id="login" hidden>
+  <form id="loginForm">
+    <h2>Panel CASIO</h2>
+    <label class="campo" for="pw">Contraseña</label>
+    <input id="pw" type="password" autocomplete="current-password" required>
+    <p class="err" id="loginErr" role="alert"></p>
+    <button class="btn primary" type="submit" style="justify-content:center">Entrar</button>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <div class="banda"><div class="wrap">
+    <nav class="solapas menu" aria-label="Paneles"><div class="mg"><a class="mt" href="/">Panel principal</a><button type="button" class="mc" aria-expanded="false" aria-label="Más opciones de Panel principal">▾</button><div class="ms"><a href="/margenes.html">Márgenes</a></div></div><div class="mg act"><a class="mt" href="/panel-casio.html" aria-current="page">CASIO</a><button type="button" class="mc" aria-expanded="false" aria-label="Más opciones de CASIO">▾</button><div class="ms"><a href="/casio.html">Ingreso Casio</a></div></div></nav>
+    <header class="cab">
+      <div>
+        <h1>Panel CASIO</h1>
+        <p id="estado"></p>
+      </div>
+      <div class="acc">
+        <a class="btn primary" id="conectar" href="/api/ml-login" hidden>Conectar con Mercado Libre</a>
+        <a class="btn" href="/casio.html" id="xlsCasio">Cargar Excel en Ingreso Casio</a>
+        <label class="btn" for="xls" id="xlsL" hidden>Cargar Excel del sistema<input class="file" type="file" id="xls" accept=".xlsx,.xls,.xlsm,.csv,.txt"></label>
+        <button type="button" class="btn" id="sync">Actualizar todo</button>
+        <button type="button" class="btn" id="salir">Cerrar sesión</button>
+      </div>
+    </header>
+    <dl class="kpis" id="kpis"></dl>
+  </div></div>
+  <div class="wrap cuerpo">
+    <div>
+      <p class="msg" id="msg" role="status" aria-live="polite"></p>
+      <p class="msg" id="msgX" role="status" aria-live="polite"></p>
+    </div>
+    <div class="avisos" id="avisos"></div>
+    <div class="cambio" role="group" aria-label="Tipo de cambio">
+      <label class="campo">Tipo de cambio<select id="tcT"><option value="manual">Escribir el valor</option><option value="oficial">Dólar oficial (venta)</option><option value="bolsa">Dólar MEP (venta)</option></select></label>
+      <label class="campo">Pesos por dólar<input id="tc" type="number" inputmode="decimal" min="1" step="1"></label>
+      <p class="muted" id="tcN"></p>
+    </div>
+    <main id="main" class="cuadros"></main>
+  </div>
+</div>
+<dialog id="dlg" aria-labelledby="dlgT"><div id="dlgB"></div></dialog>
+<script type="module" src="/panel.js"></script>
+<script src="/nav.js"></script>
+</body>
+</html>
