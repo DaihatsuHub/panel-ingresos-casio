@@ -119,6 +119,20 @@ try {
   ok('Márgenes: envío también en pausadas; refrescar una publicación conserva sus ventas y no duplica filas');
   ok('Ingreso Casio, Márgenes y Panel principal comparten la conexión y guardan sus datos por separado');
 
+  // Panel CASIO: solo los SKU del Excel de Ingreso Casio, con su stock y su costo
+  const dcas = await j('/api/panel?modo=casio'), mc = C.armar(dcas); C.margenes(mc, cfg);
+  assert.deepEqual(mc.skus.map((x) => x.k), ['CAS-F91']);
+  assert.deepEqual([mc.skus[0].sis.stock, mc.skus[0].sis.costo, mc.skus[0].ops.map((o) => o.id).sort()], [9, 12, ['MLA11', 'MLA7']]);
+  assert.equal(dcas.ventas.every((v) => ['MLA7', 'MLA11'].includes(v[0].split(':')[0])), true);
+  assert.equal(dcas.pedidos[3], 50); // las 50 del F-91W; nada de otros productos
+  const pc = C.pausadas(mc, cfg, dcas.ignorados); assert.deepEqual(pc.lista.map((x) => x.g.k), ['CAS-F91']); // MLA7 pausada, hay stock
+  await j('/api/panel', { accion: 'ignorar', sku: 'CAS-F91', modo: 'casio' });
+  assert.ok((await j('/api/panel?modo=casio')).ignorados['CAS-F91']); assert.ok(!(await j('/api/panel')).ignorados['CAS-F91']);
+  await j('/api/system', { fileName: 'casio2.xlsx', rows: [{ sku: 'CAS-F91', nombre: 'F-91W', fecha: '2026-12-15', stock: 20, ingreso: 11, costo: 12 }] });
+  assert.deepEqual((await j('/api/panel?modo=casio')).ignorados['CAS-F91'].ahora, 20);
+  const dpr = await j('/api/panel'); assert.ok(!C.armar(dpr).skus.some((x) => x.k === 'CAS-F91')); assert.ok(dpr.ventas.every((v) => !['MLA7', 'MLA11'].includes(v[0].split(':')[0])));
+  ok('panel CASIO: solo los SKU de Ingreso Casio, con su stock, costo, ventas e ignorados propios; el principal sigue sin Casio');
+
   const X = [['Listado de stock'], [], ['Código', 'Descripción', 'Stock', 'Costo USD'], ['A1', 'x', '1.234', 'U$S 5,65'], ['a1 ', '', 6, ''], ['Total', '', '', ''], ['007', 'y', 2, 1.5]];
   const dt = C.detectar(X), ex = C.extraer(X, dt.fila, dt.col);
   assert.deepEqual(ex.filas, [['A1', 'x', 1240, 5.65], ['007', 'y', 2, 1.5]]); assert.equal(ex.repetidos, 1); assert.equal(ex.omitidas, 1);

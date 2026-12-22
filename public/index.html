@@ -6,6 +6,7 @@
 <title>Panel de Mercado Libre</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="/panel.css">
+<link rel="stylesheet" href="/nav.css">
 </head>
 <body>
 <div class="login" id="login" hidden>
@@ -20,7 +21,7 @@
 
 <div id="app" hidden>
   <div class="banda"><div class="wrap">
-    <nav class="solapas" aria-label="Paneles"><a href="/" aria-current="page">Panel principal</a><a href="/margenes.html">Márgenes</a><a href="/casio.html">Ingreso Casio</a></nav>
+    <nav class="solapas menu" aria-label="Paneles"><div class="mg act"><a class="mt" href="/" aria-current="page">Panel principal</a><button type="button" class="mc" aria-expanded="false" aria-label="Más opciones de Panel principal">▾</button><div class="ms"><a href="/margenes.html">Márgenes</a></div></div><div class="mg"><a class="mt" href="/panel-casio.html">CASIO</a><button type="button" class="mc" aria-expanded="false" aria-label="Más opciones de CASIO">▾</button><div class="ms"><a href="/casio.html">Ingreso Casio</a></div></div></nav>
     <header class="cab">
       <div>
         <h1>Panel de Mercado Libre</h1>
@@ -51,5 +52,6 @@
 </div>
 <dialog id="dlg" aria-labelledby="dlgT"><div id="dlgB"></div></dialog>
 <script type="module" src="/panel.js"></script>
+<script src="/nav.js"></script>
 </body>
 </html>

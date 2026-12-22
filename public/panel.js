@@ -1,6 +1,8 @@
 import * as C from './calc.js';
 
 const $ = (id) => document.getElementById(id);
+// La misma página sirve para el panel principal (todo menos Casio) y para el panel CASIO (los SKU del Excel de Ingreso Casio).
+const ES_C = document.body.dataset.modo === 'casio', MODO = ES_C ? 'casio' : 'principal', AMBITO = ES_C ? 'solo Casio' : 'sin Casio';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const nf = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 }), n1 = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 });
 const mf = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
@@ -61,17 +63,17 @@ function dibujar() {
   C.margenes(M, cfg);
   const haySis = Boolean(D.sistema), hayMl = Boolean(D.actualizado);
   const foco = document.activeElement?.dataset?.cfg;
-  const falta = !hayMl ? (D.conectado ? 'Todavía no hay datos de Mercado Libre. Tocá “Actualizar todo” para traerlos.' : 'Conectá Mercado Libre para ver esta sección.') : 'Cargá el Excel de tu sistema para ver esta sección.';
+  const falta = !hayMl ? (D.conectado ? 'Todavía no hay datos de Mercado Libre. Tocá “Actualizar todo” para traerlos.' : 'Conectá Mercado Libre para ver esta sección.') : ES_C ? 'Cargá el Excel en Ingreso Casio para ver esta sección.' : 'Cargá el Excel de tu sistema para ver esta sección.';
 
   // Encabezado
   if (!/^Reconectar/.test($('conectar').textContent)) $('conectar').hidden = D.conectado;
   $('sync').hidden = !D.conectado;
-  $('estado').textContent = (hayMl ? `Todos los productos, sin Casio. Última revisión: ${fecha(D.vivo?.at > D.actualizado ? D.vivo.at : D.actualizado)}. Precios y publicaciones nuevas: ${fecha(D.actualizado)}.` : 'Todos los productos, sin Casio.');
+  $('estado').textContent = (hayMl ? `${ES_C ? 'Solo los SKU del Excel de Ingreso Casio' : 'Todos los productos, sin Casio'}. Última revisión: ${fecha(D.vivo?.at > D.actualizado ? D.vivo.at : D.actualizado)}. Precios y publicaciones nuevas: ${fecha(D.actualizado)}.` : (ES_C ? 'Solo los SKU del Excel de Ingreso Casio.' : 'Todos los productos, sin Casio.'));
   const av = [];
   if (D.sistema) {
     const d = C.diasDesde(D.sistema.at), sinCosto = M.skus.filter((g) => g.u30 > 0 && g.sis && !(g.sis.costo > 0)).length;
     const sinSku = M.skus.filter((g) => !g.sku && g.ops.some((o) => o.estado !== 'otra')).length, noEsta = M.skus.filter((g) => g.sku && !g.sis && g.ops.some((o) => o.estado !== 'otra')).length;
-    if (d > 1) av.push(`<b>El Excel tiene ${plural(Math.floor(d), 'día', 'días')}.</b> El stock y los costos pueden estar desactualizados: cargá uno nuevo.`);
+    if (d > 1) av.push(`<b>El Excel ${ES_C ? 'de Ingreso Casio ' : ''}tiene ${plural(Math.floor(d), 'día', 'días')}.</b> El stock y los costos pueden estar desactualizados: cargá uno nuevo${ES_C ? ' en Ingreso Casio' : ''}.`);
     if (hayMl && (noEsta || sinSku || sinCosto)) av.push(`<b>No se pueden cruzar todos los productos:</b> ${[noEsta && `${plural(noEsta, 'SKU no está', 'SKU no están')} en el Excel`, sinSku && `${plural(sinSku, 'publicación no tiene', 'publicaciones no tienen')} SKU`, sinCosto && `${plural(sinCosto, 'producto con ventas no tiene', 'productos con ventas no tienen')} costo`].filter(Boolean).join(', ')}. <button type="button" class="btn mini" data-ver="cruce">Ver cuáles</button>`);
   }
   if (D.sinLeer) av.push(`<b>${plural(D.sinLeer, 'publicación no se pudo leer', 'publicaciones no se pudieron leer')}</b> en la última actualización.`);
@@ -121,12 +123,12 @@ function dibujar() {
     const dias = Array.from({ length: 31 }, (_, i) => 30 - i); // de hace 30 días a hoy
     const ped = D.pedidos || [];
     const pts = dias.map((d) => ({ d, f: diaTxt(d), v: ped[d] || 0, u: M.total.dias[d], fa: M.total.fact[d], t: ped[d] ? M.total.fact[d] / ped[d] : null }));
-    h += cuadroGrafico('gv', 'Ventas por día', 'Cantidad de ventas de cada día, sin Casio. Hoy va hasta este momento.', !hayMl ? '' : graficoBarras(pts), !hayMl ? falta : '', pts, (p) => [nf.format(p.v), plural(p.u, 'unidad', 'unidades')]);
-    h += cuadroGrafico('gt', 'Ticket promedio por día', 'Facturación del día ÷ cantidad de ventas, sin Casio.', !hayMl ? '' : graficoLinea(pts), !hayMl ? falta : '', pts, (p) => [p.t == null ? '—' : mf.format(p.t), plural(p.v, 'venta', 'ventas')]);
+    h += cuadroGrafico('gv', 'Ventas por día', `Cantidad de ventas de cada día, ${AMBITO}. Hoy va hasta este momento.`, !hayMl ? '' : graficoBarras(pts), !hayMl ? falta : '', pts, (p) => [nf.format(p.v), plural(p.u, 'unidad', 'unidades')]);
+    h += cuadroGrafico('gt', 'Ticket promedio por día', `Facturación del día ÷ cantidad de ventas, ${AMBITO}.`, !hayMl ? '' : graficoLinea(pts), !hayMl ? falta : '', pts, (p) => [p.t == null ? '—' : mf.format(p.t), plural(p.v, 'venta', 'ventas')]);
   }
   // 4. Los que más bajaron
   const ba = C.bajas(M, cfg);
-  h += seccion('ba', 'Los que más bajaron', [ba.vt == null ? 'Última semana contra la anterior' : `Última semana contra la anterior. Total: ${pct(ba.vt, 1)}`, ba.vt == null ? 'Últimos 7 días completos contra los 7 anteriores.' : `Últimos 7 días completos contra los 7 anteriores. El total sin Casio pasó de ${nf.format(ba.t0)} a ${nf.format(ba.t1)} unidades (${pct(ba.vt, 1)}). El desvío compara cada producto con lo que habría vendido si seguía al total.`], ajuste('minSemana', 'Con al menos', 'ventas previas'),
+  h += seccion('ba', 'Los que más bajaron', [ba.vt == null ? 'Última semana contra la anterior' : `Última semana contra la anterior. Total: ${pct(ba.vt, 1)}`, ba.vt == null ? 'Últimos 7 días completos contra los 7 anteriores.' : `Últimos 7 días completos contra los 7 anteriores. El total (${AMBITO}) pasó de ${nf.format(ba.t0)} a ${nf.format(ba.t1)} unidades (${pct(ba.vt, 1)}). El desvío compara cada producto con lo que habría vendido si seguía al total.`], ajuste('minSemana', 'Con al menos', 'ventas previas'),
     th([['Producto'], ['Semana<br>anterior'], ['Última<br>semana'], ['Variación'], ['Esperadas'], ['Desvío'], ['Posible causa', 1]]),
     ba.lista.map((x) => {
       const g = x.g, ps = g.ops.filter((o) => o.estado === 'pausada'), ca = [];
@@ -298,7 +300,7 @@ async function cargar() {
 }
 
 /* ---------- Datos ---------- */
-async function traer() { D = await api('/api/panel'); M = C.armar(D); dibujar(); }
+async function traer() { D = await api(`/api/panel${ES_C ? '?modo=casio' : ''}`); M = C.armar(D); dibujar(); }
 
 let sincronizando = false;
 async function sincronizar() {
@@ -333,7 +335,7 @@ async function rapida() {
   if (!D?.conectado || !D.actualizado || document.hidden) return;
   if (document.activeElement?.dataset?.st) return; // no se repinta mientras escribís un stock
   try {
-    const r = await api('/api/panel', { accion: 'rapida' });
+    const r = await api('/api/panel', { accion: 'rapida', modo: MODO });
     if (r.sinDatos) return;
     if (r.corrida !== D.corrida || r.hoy !== D.hoy) return await traer();
     Object.assign(D, { pausadas: r.pausadas, vivo: r.vivo, ventasHoy: r.ventasHoy, desdeHoy: r.desdeHoy });
@@ -370,7 +372,7 @@ document.addEventListener('click', async (e) => {
   else if (d.filtro) { filtro = d.filtro; dibujar(); document.querySelector(`[data-filtro="${filtro}"]`)?.focus(); }
   else if (d.ig) {
     t.disabled = true;
-    try { D.ignorados = (await api('/api/panel', { accion: d.ig === '1' ? 'ignorar' : 'reactivar', sku: d.sku })).ignorados; dibujar(); } catch (err) { t.disabled = false; msg('msg', err.message, true); }
+    try { D.ignorados = (await api('/api/panel', { accion: d.ig === '1' ? 'ignorar' : 'reactivar', sku: d.sku, modo: MODO })).ignorados; dibujar(); } catch (err) { t.disabled = false; msg('msg', err.message, true); }
   }
   else if (d.gst) guardarStock(d.gst, t);
   else if (d.ver) verCruce();
@@ -403,7 +405,7 @@ async function iniciar() {
   if (!s.authed) return mostrarLogin();
   $('app').hidden = false;
   const q = new URLSearchParams(location.search);
-  if (q.has('ml_error') || q.has('conectado')) history.replaceState(null, '', '/');
+  if (q.has('ml_error') || q.has('conectado')) history.replaceState(null, '', location.pathname);
   try { await traer(); } catch (e) { return msg('msg', e.message, true); }
   if (q.get('ml_error')) msg('msg', q.get('ml_error'), true);
   cotizar();

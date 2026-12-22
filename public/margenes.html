@@ -207,6 +207,7 @@ input.hip { width: 100%; min-width: 0; padding: 5px 6px; font-size: 12.5px; }
 .catl { color: var(--accent); }
 .catl a { color: inherit; }
 </style>
+<link rel="stylesheet" href="/nav.css">
 </head>
 <body>
 <div class="login" id="login" hidden>
@@ -222,7 +223,7 @@ input.hip { width: 100%; min-width: 0; padding: 5px 6px; font-size: 12.5px; }
 </div>
 
 <div class="wrap" id="app">
-  <nav class="solapas" aria-label="Paneles"><a href="/">Panel principal</a><a href="/margenes.html" aria-current="page">Márgenes</a><a href="/casio.html">Ingreso Casio</a></nav>
+  <nav class="solapas menu" aria-label="Paneles"><div class="mg act"><a class="mt" href="/">Panel principal</a><button type="button" class="mc" aria-expanded="false" aria-label="Más opciones de Panel principal">▾</button><div class="ms"><a href="/margenes.html" aria-current="page">Márgenes</a></div></div><div class="mg"><a class="mt" href="/panel-casio.html">CASIO</a><button type="button" class="mc" aria-expanded="false" aria-label="Más opciones de CASIO">▾</button><div class="ms"><a href="/casio.html">Ingreso Casio</a></div></div></nav>
   <header>
     <h1>Panel de márgenes</h1>
     <p class="lead">Qué está publicado en Mercado Libre, a qué precio y cuánto te deja cada venta.</p>
@@ -1285,5 +1286,6 @@ input.hip { width: 100%; min-width: 0; padding: 5px 6px; font-size: 12.5px; }
 })();
 
 </script>
+<script src="/nav.js"></script>
 </body>
 </html>
