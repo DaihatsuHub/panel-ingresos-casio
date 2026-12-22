@@ -62,7 +62,8 @@ function dibujar() {
   const falta = !hayMl ? (D.conectado ? 'Todavía no hay datos de Mercado Libre. Tocá “Actualizar todo” para traerlos.' : 'Conectá Mercado Libre para ver esta sección.') : 'Cargá el Excel de tu sistema para ver esta sección.';
 
   // Encabezado
-  $('conectar').hidden = D.conectado; $('sync').hidden = !D.conectado;
+  if (!/^Reconectar/.test($('conectar').textContent)) $('conectar').hidden = D.conectado;
+  $('sync').hidden = !D.conectado;
   $('estado').textContent = (hayMl ? `Todos los productos, sin Casio. Última revisión: ${fecha(D.vivo?.at > D.actualizado ? D.vivo.at : D.actualizado)}. Precios y publicaciones nuevas: ${fecha(D.actualizado)}.` : 'Todos los productos, sin Casio.');
   const av = [];
   if (D.sistema) {
@@ -224,8 +225,16 @@ async function sincronizar() {
     }
     await traer(); msg('msg', '');
     await rapida();
-  } catch (e) { msg('msg', `${e.message} Tocá “Actualizar todo” para seguir donde quedó.`, true); }
+  } catch (e) { if (!reconectar(e)) msg('msg', `${e.message} Tocá “Actualizar todo” para seguir donde quedó.`, true); }
   sincronizando = false; $('sync').disabled = false; $('sync').textContent = 'Actualizar todo';
+}
+
+// Si Mercado Libre ya no acepta la autorización, se muestra el botón para volver a darla.
+function reconectar(e) {
+  if (!/volver a autorizarla/.test(e.message)) return false;
+  $('conectar').hidden = false; $('conectar').textContent = 'Reconectar con Mercado Libre';
+  msg('msg', e.message, true);
+  return true;
 }
 
 async function rapida() {
@@ -237,7 +246,7 @@ async function rapida() {
     Object.assign(D, { pausadas: r.pausadas, vivo: r.vivo, ventasHoy: r.ventasHoy, desdeHoy: r.desdeHoy });
     if (!sincronizando) msg('msg', '');
     M = C.armar(D); dibujar();
-  } catch (e) { if (!sincronizando) msg('msg', `No se pudo hacer la revisión rápida: ${e.message}`, true); }
+  } catch (e) { if (!reconectar(e) && !sincronizando) msg('msg', `No se pudo hacer la revisión rápida: ${e.message}`, true); }
 }
 
 /* ---------- Tipo de cambio ---------- */
