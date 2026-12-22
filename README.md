@@ -4,21 +4,22 @@ Una sola página con tres solapas, una contraseña y una conexión con Mercado L
 
 | Solapa | Dirección | Qué muestra | Archivo que usa |
 |---|---|---|---|
-| **Panel principal** | `/` | Todos los productos sin Casio: pausadas con stock, más vendidos, por quedarse sin stock, los que más bajaron y margen bajo | Excel del sistema, guardado en el servidor |
+| **Panel principal** | `/` | Todos los productos sin Casio: pausadas con stock (con stock editable), más vendidos, gráficos de ventas y ticket por día, los que más bajaron y margen bajo | Excel del sistema, guardado en el servidor |
 | **Márgenes** | `/margenes.html` | Precio, comisiones, envío y margen por publicación | CSV del sistema, guardado en cada navegador |
 | **Ingreso Casio** | `/casio.html` | Stock y precios de los relojes que entraron | Excel del sistema, guardado en el servidor |
 
 - **Datos separados:** Ingreso Casio y la conexión usan el prefijo `casio:` en la base. Las otras dos solapas usan las claves del antiguo proyecto Panel-Margenes, así que si la base es la misma conservan sus datos.
 - **Tipo de cambio:** Panel principal y Márgenes comparten uno, guardado en cada navegador. Ingreso Casio tiene el suyo, guardado en el servidor.
-- **Permisos en Mercado Libre:** los de Ingreso Casio (más abajo) y lectura de ventas. Preguntas y reclamos necesitan su propio permiso; si falta, el panel lo avisa en ese dato.
+- **Permisos en Mercado Libre:** los de Ingreso Casio (más abajo) y lectura de ventas.
 - **Funciones en Vercel:** el plan gratuito admite 12 y se usan 11.
 
 ## Panel principal
 
-- **Actualización:** con la página abierta, cada 3 minutos revisa ventas de hoy, pausas y reactivaciones, preguntas y reclamos. Precios, comisiones y publicaciones nuevas se leen con "Actualizar todo", que también corre solo si pasaron más de 12 horas.
+- **Actualización:** con la página abierta, cada 3 minutos revisa ventas de hoy, pausas y reactivaciones. Precios, comisiones y publicaciones nuevas se leen con "Actualizar todo", que también corre solo si pasaron más de 12 horas.
 - **Casio:** se excluye por la Marca de la publicación (Casio, G-Shock, Baby-G, Edifice, Pro Trek) y por los SKU de esas publicaciones.
 - **Ignorados:** vuelven a alertar cuando un Excel nuevo trae más stock que el anterior.
 - **Margen:** (precio − IVA − ingresos brutos − comisiones sin IVA − envío) ÷ costo en pesos − 1.
+- **Ticket promedio:** facturación ÷ cantidad de ventas (órdenes), sin Casio.
 - **Desvío:** ventas de los últimos 7 días completos ÷ esperadas − 1. Esperadas = semana anterior × (1 + variación del total sin Casio).
 
 Código: `public/index.html`, `panel.js`, `calc.js`, `lector.js`, `lib/panel.js` y `api/panel.js`. Márgenes: `public/margenes.html`, `lib/margenes.js` y `api/margenes.js`.

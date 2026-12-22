@@ -1,6 +1,6 @@
 import { send, requireAuth } from '../lib/http.js';
 import { getTokens } from '../lib/ml.js';
-import { leer, guardarSistema, ignorar, visitas, paso, rapida } from '../lib/panel.js';
+import { leer, guardarSistema, ignorar, visitas, paso, rapida, refrescarItems } from '../lib/panel.js';
 
 // GET: datos del panel. GET ?visitas=MLA1,MLA2: visitas de esas publicaciones.
 // POST { accion: 'sistema', filas, archivo } | { accion: 'ignorar' | 'reactivar', sku }
@@ -17,6 +17,7 @@ export default async function handler(req, res) {
     const b = req.body && typeof req.body === 'object' ? req.body : {};
     if (b.accion === 'sistema') return send(res, 200, await guardarSistema(b.filas, b.archivo));
     if (b.accion === 'actualizar') return send(res, 200, await paso(Number(process.env.SYNC_BUDGET_MS) || 35000, Boolean(b.reiniciar)));
+    if (b.accion === 'refrescar') return send(res, 200, await refrescarItems((Array.isArray(b.ids) ? b.ids : []).map(String).filter((x) => /^MLA\d+$/.test(x)).slice(0, 20)));
     if (b.accion === 'rapida') return send(res, 200, await rapida());
     if (b.accion === 'ignorar' || b.accion === 'reactivar') return send(res, 200, { ignorados: await ignorar(b.sku, b.accion === 'ignorar') });
     return send(res, 400, { error: 'Acción desconocida.' });

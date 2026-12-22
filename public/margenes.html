@@ -942,12 +942,30 @@ input.hip { width: 100%; min-width: 0; padding: 5px 6px; font-size: 12.5px; }
       var rr = state.ml.filter(function (x) { return x.key === e0.key; })[0];
       if (rr) { rr.stockMl = j.nuevo; if (v === 0 || (j.estado && j.estado !== j.estadoAntes)) rr.estado = j.estado === 'paused' ? 'pausada' : j.estado === 'active' ? 'activa' : rr.estado; }
       save();
-      dlg('<p class="good">Listo: el stock publicado pasó de ' + num.format(j.anterior) + ' a ' + num.format(j.nuevo) + '.</p>' + (j.estado !== j.estadoAntes ? '<p class="warn">Mercado Libre cambió el estado de la publicación a “' + (j.estado === 'paused' ? 'pausada' : j.estado) + '”.</p>' : '') + '<div class="row"><button type="button" class="btn primary" data-close="1">Cerrar</button></div>');
+      dlg('<p class="good">Listo: el stock publicado pasó de ' + num.format(j.anterior) + ' a ' + num.format(j.nuevo) + '.</p>' + (j.estado !== j.estadoAntes ? '<p class="warn">Mercado Libre cambió el estado de la publicación a “' + (j.estado === 'paused' ? 'pausada' : j.estado) + '”.</p>' : '') + '<p class="warn" data-refresco>Actualizando los datos de esta publicación…</p>' + '<div class="row"><button type="button" class="btn primary" data-close="1">Cerrar</button></div>');
       render();
+      refrescarPub(e0.itemId, true);
       return;
     }
     dlg('<p class="bad">' + esc(j.motivo || j.error || 'No se pudo guardar el stock.') + '</p><div class="row"><button type="button" class="btn" data-close="1">Cerrar</button></div>');
   }
+  // Vuelve a leer de Mercado Libre solo esta publicación (precio, comisiones, envío, stock y estado).
+  async function refrescarPub(itemId, aviso) {
+    if (mode !== 'live' || !itemId) return;
+    try {
+      var r = await fetch('/api/margenes', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ refrescar: [itemId] }) });
+      var j = await r.json().catch(function () { return {}; });
+      if (!r.ok) throw new Error(j.error || 'Error ' + r.status);
+      var leidas = j.leidas || [itemId];
+      state.ml = state.ml.filter(function (x) { return leidas.indexOf(x.itemId) < 0; }).concat(j.rows || []);
+      render();
+      if (aviso) { var el = $('applyBody').querySelector('[data-refresco]'); if (el) { el.textContent = 'Los datos de esta publicación ya están actualizados en la planilla.'; el.className = 'good'; } }
+    } catch (e) {
+      var el2 = $('applyBody').querySelector('[data-refresco]');
+      if (el2) { el2.textContent = 'No se pudieron actualizar los datos de la publicación (' + e.message + '). Usá “Actualizar desde Mercado Libre”.'; el2.className = 'bad'; }
+    }
+  }
+
   async function startApply(key) {
     $('applyTitle').textContent = 'Aplicar precio en una promoción';
     var c = cache[key], r = c && c.r, price = state.hip[key];
@@ -989,9 +1007,10 @@ input.hip { width: 100%; min-width: 0; padding: 5px 6px; font-size: 12.5px; }
       save();
       var nom = j.opcion ? ' en “' + esc(j.opcion.nombre) + '”' : '';
       dlg(j.coincide === false
-        ? '<p class="good">Se aplicó el precio' + nom + ', pero Mercado Libre muestra ahora ' + m(j.precioFinal) + ' como precio final: hay otra promoción vigente con un precio menor.</p>' + Ajustes.resultado(j, m, esc) + '<p class="warn">Los demás datos se actualizan con “Actualizar desde Mercado Libre”.</p><div class="row"><button type="button" class="btn primary" data-close="1">Cerrar</button></div>'
-        : '<p class="good">Listo: el precio final quedó en ' + m(j.precioFinal || a.price) + nom + '.</p>' + Ajustes.resultado(j, m, esc) + '<p class="warn">La comisión y el margen de esta publicación se actualizan con “Actualizar desde Mercado Libre”.</p><div class="row"><button type="button" class="btn primary" data-close="1">Cerrar</button></div>');
+        ? '<p class="good">Se aplicó el precio' + nom + ', pero Mercado Libre muestra ahora ' + m(j.precioFinal) + ' como precio final: hay otra promoción vigente con un precio menor.</p>' + Ajustes.resultado(j, m, esc) + '<p class="warn" data-refresco>Actualizando los datos de esta publicación…</p><div class="row"><button type="button" class="btn primary" data-close="1">Cerrar</button></div>'
+        : '<p class="good">Listo: el precio final quedó en ' + m(j.precioFinal || a.price) + nom + '.</p>' + Ajustes.resultado(j, m, esc) + '<p class="warn" data-refresco>Actualizando la comisión, el envío y el margen de esta publicación…</p><div class="row"><button type="button" class="btn primary" data-close="1">Cerrar</button></div>');
       render();
+      refrescarPub(a.itemId, true);
       return;
     }
     dlg('<p class="bad">' + esc(j.motivo || j.error || 'No se pudo aplicar.') + '</p><div class="row"><button type="button" class="btn" data-close="1">Cerrar</button></div>');
