@@ -22,6 +22,7 @@ item('MLA9', null, 'Remera con talles', 15000, { vars: [{ id: 91, available_quan
 venta('MLA9', { 2: 1, 9: 10 }, null, 91);
 item('MLA10', null, 'Publicación sin SKU', 7000); item('MLA11', 'CAS-F91', 'Reloj digital F-91W sin marca cargada', 41000, { marca: 'Sin marca' }); venta('MLA11', { 4: 3 });
 item('MLA12', 'VIE-1', 'Producto finalizado', 5000, { status: 'closed' }); venta('MLA12', { 12: 2 });
+item('MLA13', 'AUR-1', 'Auriculares Bluetooth BT-20 (catálogo)', 50000); Object.assign(items.get('MLA13'), { catalog_listing: true, item_relations: [{ id: 'MLA1', variation_id: null, stock_relation: 1 }] });
 for (let i = 100; i < 350; i++) item(`MLA${i}`, `REL-${i}`, `Producto de relleno ${i}`, 8000 + i * 10);
 
 let refresh = 'R0', acceso = 'A0', nAcc = 0;
