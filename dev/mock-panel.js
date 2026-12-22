@@ -53,6 +53,12 @@ http.createServer(async (req, res) => {
   if (p === '/post-purchase/v1/claims/search') { if (process.env.SIN_RECLAMOS) return json(res, 403, { message: 'forbidden' }); const c = orders.find((o) => o.order_items[0].item.id === 'MLA7').id, n = orders[0].id; return json(res, 200, { paging: { total: 2 }, data: [{ resource: 'order', resource_id: c }, { resource: 'order', resource_id: n }] }); }
   if ((m = p.match(/^\/items\/(\w+)\/visits\/time_window$/))) return json(res, 200, { results: Array.from({ length: 15 }, (_, i) => ({ date: `${dia(i)}T00:00:00Z`, total: m[1] === 'MLA9' ? (i < 8 ? 5 : 20) : 10 })) });
   if ((m = p.match(/^\/items\/(\w+)\/sale_price$/))) { const it = items.get(m[1]); return json(res, 200, { amount: it.price, regular_amount: null }); }
+  if ((m = p.match(/^\/items\/(\w+)$/)) && req.method === 'PUT') {
+    let raw = ''; for await (const c of req) raw += c; const b = JSON.parse(raw || '{}'), it = items.get(m[1]);
+    if (b.price) it.price = b.price;
+    if (b.available_quantity != null) { it.available_quantity = b.available_quantity; if (b.available_quantity > 0 && it.sub_status.includes('out_of_stock')) Object.assign(it, { status: 'active', sub_status: [] }); }
+    return json(res, 200, it);
+  }
   if ((m = p.match(/^\/items\/(\w+)$/))) { stats.uno++; return items.has(m[1]) ? json(res, 200, items.get(m[1])) : json(res, 404, {}); }
   json(res, 404, { message: p });
 }).listen(Number(process.env.MOCK_PORT || 4020), () => console.log('Mock listo'));

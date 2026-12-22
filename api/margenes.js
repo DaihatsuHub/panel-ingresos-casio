@@ -1,6 +1,6 @@
 import { send, requireAuth } from '../lib/http.js';
 import { getTokens } from '../lib/ml.js';
-import { loadData, step } from '../lib/margenes.js';
+import { loadData, step, refrescar } from '../lib/margenes.js';
 import { persistent } from '../lib/store.js';
 
 // Solapa Márgenes. GET: datos guardados. POST { restart, skus }: actualización por etapas.
@@ -13,6 +13,7 @@ export default async function handler(req, res) {
     }
     if (req.method !== 'POST') return send(res, 405, { error: 'Método no permitido' });
     const body = req.body && typeof req.body === 'object' ? req.body : {};
+    if (Array.isArray(body.refrescar)) return send(res, 200, await refrescar(body.refrescar.map(String).filter((x) => /^MLA\d+$/.test(x)).slice(0, 20)));
     let skus = null;
     if (Array.isArray(body.skus)) {
       const seen = new Set();

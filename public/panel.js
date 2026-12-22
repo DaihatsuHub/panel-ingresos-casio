@@ -77,11 +77,12 @@ function dibujar() {
 
   // Franja superior
   const pa = C.pausadas(M, cfg, D.ignorados), urg = pa.lista.filter((x) => x.urgente).length;
-  const v = D.vivo || {}, kp = (t, b, s) => `<div><dt>${t}</dt><dd><b>${b}</b><span>${s}</span></dd></div>`;
+  const kp = (t, b, s) => `<div><dt>${t}</dt><dd><b>${b}</b><span>${s}</span></dd></div>`;
+  const ped30 = C.suma(D.pedidos || [], 0, 29), fac30 = C.suma(M.total.fact, 0, 29), ped0 = (D.pedidos || [])[0] || 0;
   $('kpis').innerHTML =
-    kp('Ventas de hoy', hayMl ? mf.format(M.total.fact[0]) : '—', hayMl ? `${plural(M.total.dias[0], 'unidad', 'unidades')} · ayer completo: ${mf.format(M.total.fact[1])}` : 'sin datos todavía') +
-    kp('Preguntas sin responder', v.preguntas?.n ?? '—', v.preguntas?.error || (v.preguntas?.vieja ? `la más vieja, del ${fecha(v.preguntas.vieja)}` : v.preguntas ? 'todo respondido' : 'sin datos todavía')) +
-    kp('Reclamos abiertos', v.reclamos?.n ?? '—', v.reclamos?.error || (v.reclamos ? 'en Mercado Libre' : 'sin datos todavía')) +
+    kp('Ventas de hoy', hayMl ? mf.format(M.total.fact[0]) : '—', hayMl ? `${plural(ped0, 'venta', 'ventas')} · ${plural(M.total.dias[0], 'unidad', 'unidades')}` : 'sin datos todavía') +
+    kp('Facturación 30 días', hayMl ? mf.format(fac30) : '—', hayMl ? `${plural(ped30, 'venta', 'ventas')} · ${plural(C.suma(M.total.dias, 0, 29), 'unidad', 'unidades')}` : 'sin datos todavía') +
+    kp('Ticket promedio 30 días', hayMl && ped30 ? mf.format(fac30 / ped30) : '—', 'facturación ÷ cantidad de ventas') +
     kp('Sin ninguna opción activa', hayMl && haySis ? nf.format(urg) : '—', 'productos con stock y todo pausado');
 
   let h = '';
@@ -98,12 +99,12 @@ function dibujar() {
         <td class="l">${esc(mot)}<span class="s2">${des ? `desde el ${fecha(des)}` : 'desde antes de usar el panel'}</span></td>
         <td>${nf.format(g.stockHoy)}${g.desde ? `<span class="s2">Excel: ${nf.format(g.stock)}</span>` : ''}${x.ig?.volvio ? `<span class="s2 t-warn">ignorado con ${nf.format(x.ig.stock)}, ahora ${nf.format(x.ig.ahora)}</span>` : ''}</td>
         <td>${nf.format(x.ops.reduce((a, o) => a + o.u30, 0))}</td>
-        <td>${x.perdida ? mf.format(x.perdida) : NA}</td>
+        <td>${uno ? stockCelda(uno) : '<span class="s2">Desplegá para cambiar cada una</span>'}</td>
         <td>${ig ? `<span class="s2">ignorado el ${fecha(x.ig.at)}</span><button type="button" class="btn mini" data-ig="0" data-sku="${esc(g.k)}">Volver a alertar</button>` : g.sku ? `<button type="button" class="btn mini" data-ig="1" data-sku="${esc(g.k)}" title="No avisa más hasta que un Excel traiga más stock" aria-label="Ignorar ${esc(g.sku)} hasta que entre stock">Ignorar</button>` : ''}</td></tr>`;
-      return fila + (abiertos.has(`pa|${g.k}`) ? g.ops.map((o) => `<tr class="op"><td>${esc(nombreOp(o))}<span class="s2">${linkOp(o)}</span></td><td class="l">${estadoOp(o)}</td><td class="l">${o.estado === 'pausada' ? MOTIVO[o.motivo] : NA}</td><td><span class="s2">publicado: ${o.st ?? '—'}</span></td><td>${nf.format(o.u30)}</td><td>${NA}</td><td></td></tr>`).join('') : '');
+      return fila + (abiertos.has(`pa|${g.k}`) ? g.ops.map((o) => `<tr class="op"><td>${esc(nombreOp(o))}<span class="s2">${linkOp(o)}</span></td><td class="l">${estadoOp(o)}</td><td class="l">${o.estado === 'pausada' ? MOTIVO[o.motivo] : NA}</td><td></td><td>${nf.format(o.u30)}</td><td>${o.estado === 'pausada' ? stockCelda(o) : nf.format(o.st ?? 0)}</td><td></td></tr>`).join('') : '');
     });
-    h += seccion('pa', 'Pausadas con stock', ig ? ['Vuelven solos cuando entra stock', 'Vuelven solos a la lista cuando un Excel nuevo trae más stock que el último cargado.'] : ['Primero, lo que más venta te hace perder', 'Tu sistema dice que hay stock, pero la publicación está pausada. Primero, lo que más venta te hace perder.'], chips + ajuste('minStock', 'Desde', 'unidades'),
-      th([['Producto'], ['Situación', 1], ['Motivo', 1], ['Stock real'], ['Ventas 30 d<br>de lo pausado'], ['Perdés por<br>día (est.)'], ['']]), filas, !hayMl || !haySis ? falta : ig ? 'No hay productos ignorados.' : 'No hay publicaciones pausadas con stock en este filtro.');
+    h += seccion('pa', 'Pausadas con stock', ig ? ['Vuelven solos cuando entra stock', 'Vuelven solos a la lista cuando un Excel nuevo trae más stock que el último cargado.'] : ['Primero, lo que más venta te hace perder', 'Tu sistema dice que hay stock, pero la publicación está pausada. Primero, lo que más venta te hace perder. Si la pausa es por falta de stock, al cargar stock en Mercado Libre se reactiva sola.'], chips + ajuste('minStock', 'Desde', 'unidades'),
+      th([['Producto'], ['Situación', 1], ['Motivo', 1], ['Stock real'], ['Ventas 30 d<br>de lo pausado'], ['Stock en<br>Mercado Libre'], ['']]), filas, !hayMl || !haySis ? falta : ig ? 'No hay productos ignorados.' : 'No hay publicaciones pausadas con stock en este filtro.');
   }
   // 2. Más vendidos
   h += seccion('mv', 'Más vendidos en 30 días', ['Tocá + para ver cada opción de venta', 'Suma todas las opciones de venta de cada SKU. El margen del SKU se pondera por las ventas de cada opción; desplegalo para ver cada una.'], '',
@@ -113,11 +114,14 @@ function dibujar() {
       return `<tr><td>${prod(g, 'mv', g.ops.length > 1)}</td><td>${nf.format(g.u30)}</td><td>${plata(g.f30)}</td><td>${!ps.length ? '<span class="pill warn">Nada activo</span>' : a === b ? plata(a) : `${plata(a)} a ${plata(b)}`}</td>${margenTd(g.margen, g.ops.length === 1 ? g.ops[0] : null)}<td>${diasTxt(g)}</td></tr>` +
         (abiertos.has(`mv|${g.k}`) ? g.ops.map((o) => `<tr class="op"><td>${esc(nombreOp(o))}<span class="s2">${linkOp(o)}</span></td><td>${nf.format(o.u30)}</td><td>${plata(o.f30)}</td><td>${plata(o.p)}${o.pl > o.p ? `<span class="s2">lista ${mf.format(o.pl)}</span>` : ''}</td>${margenTd(o.margen, o)}<td>${estadoOp(o)}</td></tr>`).join('') : '');
     }), !hayMl ? falta : 'No hubo ventas en los últimos 30 días.');
-  // 3. Por quedarse sin stock
-  h += seccion('ag', 'Por quedarse sin stock', ['Según lo vendido en 30 días', `Vendieron ${cfg.minVentas} unidades o más en 30 días y, a ese ritmo, les queda menos de lo que indicás.`], ajuste('diasStock', 'Avisar con menos de', 'días'),
-    th([['Producto'], ['Stock real'], ['Ventas 30 d'], ['Ventas por día'], ['Alcanza para']]),
-    C.porAgotarse(M, cfg).map((g) => `<tr><td>${prod(g, 'ag')}</td><td>${nf.format(g.stockHoy)}</td><td>${nf.format(g.u30)}</td><td>${n1.format(g.u30 / 30)}</td><td class="${g.diasStock < 3 ? 't-bad' : 't-warn'}">${diasTxt(g)}</td></tr>`),
-    !hayMl || !haySis ? falta : 'Ningún producto está por quedarse sin stock.');
+  // Gráficos por día
+  {
+    const dias = Array.from({ length: 31 }, (_, i) => 30 - i); // de hace 30 días a hoy
+    const ped = D.pedidos || [];
+    const pts = dias.map((d) => ({ d, f: diaTxt(d), v: ped[d] || 0, u: M.total.dias[d], fa: M.total.fact[d], t: ped[d] ? M.total.fact[d] / ped[d] : null }));
+    h += cuadroGrafico('gv', 'Ventas por día', 'Cantidad de ventas de cada día, sin Casio. Hoy va hasta este momento.', !hayMl ? '' : graficoBarras(pts), !hayMl ? falta : '', pts, (p) => [nf.format(p.v), plural(p.u, 'unidad', 'unidades')]);
+    h += cuadroGrafico('gt', 'Ticket promedio por día', 'Facturación del día ÷ cantidad de ventas, sin Casio.', !hayMl ? '' : graficoLinea(pts), !hayMl ? falta : '', pts, (p) => [p.t == null ? '—' : mf.format(p.t), plural(p.v, 'venta', 'ventas')]);
+  }
   // 4. Los que más bajaron
   const ba = C.bajas(M, cfg);
   h += seccion('ba', 'Los que más bajaron', [ba.vt == null ? 'Última semana contra la anterior' : `Última semana contra la anterior. Total: ${pct(ba.vt, 1)}`, ba.vt == null ? 'Últimos 7 días completos contra los 7 anteriores.' : `Últimos 7 días completos contra los 7 anteriores. El total sin Casio pasó de ${nf.format(ba.t0)} a ${nf.format(ba.t1)} unidades (${pct(ba.vt, 1)}). El desvío compara cada producto con lo que habría vendido si seguía al total.`], ajuste('minSemana', 'Con al menos', 'ventas previas'),
@@ -157,6 +161,90 @@ async function pedirVisitas(lista) {
   ids.forEach((id) => { vis[id] = null; });
   try { Object.assign(vis, await api(`/api/panel?visitas=${ids.join(',')}`)); } catch { /* queda sin dato de visitas */ }
   pidiendo = false; dibujar();
+}
+
+/* ---------- Gráficos ---------- */
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+function diaTxt(d) { const x = new Date(Date.parse(D.hoy + 'T12:00:00-03:00') - d * 864e5); return `${x.getUTCDate()} ${MESES[x.getUTCMonth()]}`; }
+const GW = 640, GH = 230, GL = 64, GR = 12, GT = 14, GB = 30; // tamaño y márgenes del dibujo
+function escalaY(max) {
+  const paso = [1, 2, 2.5, 5, 10].map((k) => k * 10 ** Math.floor(Math.log10(Math.max(max, 1) / 4))).find((k) => max / k <= 4) || 1;
+  const tope = Math.max(paso, Math.ceil(max / paso) * paso);
+  return { tope, marcas: Array.from({ length: Math.round(tope / paso) + 1 }, (_, i) => i * paso) };
+}
+function ejes(pts, esc, fmt) {
+  const y = (v) => GT + (GH - GT - GB) * (1 - v / esc.tope), x = (i) => GL + ((GW - GL - GR) * (i + 0.5)) / pts.length;
+  const grid = esc.marcas.map((v) => `<line x1="${GL}" x2="${GW - GR}" y1="${y(v)}" y2="${y(v)}" class="g-grid"/><text x="${GL - 8}" y="${y(v) + 4}" class="g-ax" text-anchor="end">${fmt(v)}</text>`).join('');
+  const etq = pts.map((p, i) => ((pts.length - 1 - i) % 5 === 0 ? `<text x="${x(i)}" y="${GH - 10}" class="g-ax" text-anchor="middle">${p.d === 0 ? 'hoy' : p.f}</text>` : '')).join('');
+  return { y, x, base: grid + etq };
+}
+const corto = (v) => (v >= 1e6 ? `${n1.format(v / 1e6)} M` : v >= 1e3 ? `${nf.format(v / 1e3)} mil` : nf.format(v));
+function graficoBarras(pts) {
+  const esc = escalaY(Math.max(...pts.map((p) => p.v))), e = ejes(pts, esc, nf.format);
+  const ancho = (GW - GL - GR) / pts.length - 2, b0 = e.y(0);
+  const barras = pts.map((p, i) => {
+    const top = e.y(p.v), alto = Math.max(0, b0 - top), r = Math.min(4, alto, ancho / 2), x0 = e.x(i) - ancho / 2;
+    return alto ? `<path class="g-bar${p.d === 0 ? ' hoy' : ''}" d="M${x0},${b0}V${top + r}q0,-${r} ${r},-${r}H${x0 + ancho - r}q${r},0 ${r},${r}V${b0}Z"/>` : '';
+  }).join('');
+  return svg(e.base + barras + `<line x1="${GL}" x2="${GW - GR}" y1="${b0}" y2="${b0}" class="g-base"/>`, pts, e);
+}
+function graficoLinea(pts) {
+  const con = pts.map((p, i) => [p, i]).filter(([p]) => p.t != null);
+  if (!con.length) return '';
+  const esc = escalaY(Math.max(...con.map(([p]) => p.t))), e = ejes(pts, esc, corto);
+  const completos = con.filter(([p]) => p.d > 0), hoy = con.find(([p]) => p.d === 0);
+  const linea = completos.map(([p, i], n) => `${n ? 'L' : 'M'}${e.x(i)},${e.y(p.t)}`).join('');
+  const ult = completos[completos.length - 1];
+  const parcial = hoy && ult ? `<path class="g-line parcial" d="M${e.x(ult[1])},${e.y(ult[0].t)}L${e.x(hoy[1])},${e.y(hoy[0].t)}"/><circle class="g-hoy" cx="${e.x(hoy[1])}" cy="${e.y(hoy[0].t)}" r="4.5"/>` : '';
+  return svg(e.base + `<line x1="${GL}" x2="${GW - GR}" y1="${e.y(0)}" y2="${e.y(0)}" class="g-base"/><path class="g-line" d="${linea}"/>` + parcial + '<circle class="g-punto" r="5" cx="-20" cy="-20"/>', pts, e, (i) => (pts[i].t == null ? null : e.y(pts[i].t)));
+}
+// Zonas invisibles, una por día, para el detalle al pasar el mouse o tocar
+function svg(cuerpo, pts, e, yPunto) {
+  const w = (GW - GL - GR) / pts.length;
+  const zonas = pts.map((p, i) => `<rect class="g-zona" data-i="${i}" x="${e.x(i) - w / 2}" y="${GT}" width="${w}" height="${GH - GT - GB}"${yPunto ? ` data-y="${yPunto(i) ?? ''}"` : ''}/>`).join('');
+  return `<svg viewBox="0 0 ${GW} ${GH}" class="g" role="img" aria-hidden="true"><line class="g-cruz" x1="-20" x2="-20" y1="${GT}" y2="${GH - GB}"/>${cuerpo}${zonas}</svg>`;
+}
+function cuadroGrafico(id, titulo, desc, dibujo, vacio, pts, detalle) {
+  const tabla = `<table class="sr"><caption>${titulo}</caption><thead><tr><th scope="col">Día</th><th scope="col">${titulo.split(' por ')[0]}</th></tr></thead><tbody>${pts.map((p) => `<tr><td>${p.f}</td><td>${detalle(p)[0]}</td></tr>`).join('')}</tbody></table>`;
+  graficos[id] = { pts, detalle };
+  return `<section id="s-${id}" class="graf"><div class="sh"><div><h2>${titulo}</h2><p>${desc}</p></div></div>${dibujo ? `<div class="gw" data-g="${id}">${dibujo}<div class="g-tip" hidden></div></div>${tabla}` : `<p class="vacio">${vacio || 'Todavía no hay ventas para mostrar.'}</p>`}</section>`;
+}
+const graficos = {};
+function moverGrafico(e) {
+  const z = e.target.closest?.('.g-zona'), cont = e.target.closest?.('.gw');
+  document.querySelectorAll('.gw').forEach((c) => { if (c !== cont) ocultarTip(c); });
+  if (!z || !cont) return;
+  const g = graficos[cont.dataset.g], p = g.pts[z.dataset.i], [a, b] = g.detalle(p), sv = cont.querySelector('svg');
+  const cx = Number(z.getAttribute('x')) + Number(z.getAttribute('width')) / 2;
+  const cr = sv.querySelector('.g-cruz'); cr.setAttribute('x1', cx); cr.setAttribute('x2', cx);
+  const pu = sv.querySelector('.g-punto'); if (pu) { pu.setAttribute('cx', z.dataset.y ? cx : -20); pu.setAttribute('cy', z.dataset.y || -20); }
+  const tip = cont.querySelector('.g-tip'); tip.hidden = false;
+  tip.innerHTML = `<b>${a}</b><span>${p.d === 0 ? 'hoy, hasta ahora' : p.f} · ${b}</span>`;
+  const k = sv.getBoundingClientRect().width / GW, izq = cx * k;
+  tip.style.left = `${Math.min(Math.max(izq - tip.offsetWidth / 2, 0), cont.clientWidth - tip.offsetWidth)}px`;
+}
+function ocultarTip(c) { const t = c.querySelector('.g-tip'); if (t) t.hidden = true; c.querySelectorAll('.g-cruz').forEach((l) => { l.setAttribute('x1', -20); l.setAttribute('x2', -20); }); c.querySelectorAll('.g-punto').forEach((x) => x.setAttribute('cx', -20)); }
+document.addEventListener('pointermove', moverGrafico);
+document.addEventListener('pointerdown', moverGrafico);
+
+/* ---------- Stock desde "Pausadas con stock" ---------- */
+function stockCelda(o) {
+  return `<div class="stk"><input type="number" inputmode="numeric" min="0" step="1" value="${o.st ?? ''}" data-st="${esc(o.k)}" aria-label="Stock en Mercado Libre de ${esc(o.id)}${o.v ? ` (${esc(o.v)})` : ''}"><button type="button" class="btn mini" data-gst="${esc(o.k)}">Guardar</button></div>`;
+}
+async function guardarStock(k, boton) {
+  const o = M.skus.flatMap((g) => g.ops).find((x) => x.k === k), inp = [...document.querySelectorAll('[data-st]')].find((x) => x.dataset.st === k);
+  const q = Number(inp?.value);
+  if (!o || !Number.isInteger(q) || q < 0) { if (inp) inp.classList.add('mal'); return; }
+  const [itemId, variationId] = k.split(':');
+  boton.disabled = true; boton.textContent = 'Guardando…';
+  try {
+    const j = await api('/api/update-stock', { itemId, variationId, mode: 'apply', quantity: q, confirm: true, expected: o.st ?? undefined });
+    if (!j.ok) throw new Error(j.motivo || 'Mercado Libre no aceptó el cambio.');
+    await api('/api/panel', { accion: 'refrescar', ids: [itemId] }).catch(() => {});
+    await traer();
+    msg('msg', j.sinCambio ? `${itemId} ya tenía ${nf.format(q)} de stock.`
+      : `Listo: el stock de ${itemId}${o.v ? ` (${o.v})` : ''} pasó de ${nf.format(j.anterior)} a ${nf.format(j.nuevo)}.` + (j.estado === 'active' ? ' La publicación quedó activa.' : j.estado === 'paused' && q > 0 ? ' Sigue pausada: estaba pausada a mano, hay que reactivarla en Mercado Libre.' : ''));
+  } catch (e) { boton.disabled = false; boton.textContent = 'Guardar'; msg('msg', e.message, true); }
 }
 
 function verCruce() {
@@ -239,11 +327,13 @@ function reconectar(e) {
 
 async function rapida() {
   if (!D?.conectado || !D.actualizado || document.hidden) return;
+  if (document.activeElement?.dataset?.st) return; // no se repinta mientras escribís un stock
   try {
     const r = await api('/api/panel', { accion: 'rapida' });
     if (r.sinDatos) return;
     if (r.corrida !== D.corrida || r.hoy !== D.hoy) return await traer();
     Object.assign(D, { pausadas: r.pausadas, vivo: r.vivo, ventasHoy: r.ventasHoy, desdeHoy: r.desdeHoy });
+    if (D.pedidos) D.pedidos[0] = r.pedidosHoy ?? D.pedidos[0];
     if (!sincronizando) msg('msg', '');
     M = C.armar(D); dibujar();
   } catch (e) { if (!reconectar(e) && !sincronizando) msg('msg', `No se pudo hacer la revisión rápida: ${e.message}`, true); }
@@ -278,6 +368,7 @@ document.addEventListener('click', async (e) => {
     t.disabled = true;
     try { D.ignorados = (await api('/api/panel', { accion: d.ig === '1' ? 'ignorar' : 'reactivar', sku: d.sku })).ignorados; dibujar(); } catch (err) { t.disabled = false; msg('msg', err.message, true); }
   }
+  else if (d.gst) guardarStock(d.gst, t);
   else if (d.ver) verCruce();
   else if ('cerrar' in d) $('dlg').close();
   else if (t.id === 'cargar') { $('dlg').close(); cargar(); }
@@ -289,6 +380,7 @@ document.addEventListener('change', (e) => {
   if (d.cfg) { const v = parseFloat(e.target.value); if (v >= 0) { cfg[d.cfg] = v; guardaCfg(); } dibujar(); }
   else if (d.col) { det.col[d.col] = Number(e.target.value); elegir(); $('dlgB').querySelector(`[data-col="${d.col}"]`).focus(); }
 });
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset?.st) { const b = [...document.querySelectorAll('[data-gst]')].find((x) => x.dataset.gst === e.target.dataset.st); if (b) guardarStock(e.target.dataset.st, b); } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) rapida(); });
 setInterval(rapida, 3 * 60000);
 

@@ -37,7 +37,8 @@ try {
 
   assert.ok(!g('CAS-F91'), 'Casio no aparece, tampoco la publicación sin marca con el mismo SKU'); assert.ok(g('MAL-1'), 'la malla compatible sí');
   assert.equal(m.total.dias[0], 1); assert.equal(m.total.dias[3], 11); assert.equal(m.total.dias[4], 1); // auriculares + lámpara; solo lámpara
-  ok('Casio afuera de las listas y del total; la malla compatible queda adentro');
+  assert.equal(d.pedidos[3], 11); assert.equal(d.pedidos[4], 1); // sin las ventas Casio (por marca o por SKU)
+  ok('Casio afuera de las listas, del total y de la cantidad de ventas; la malla compatible queda adentro');
 
   // Margen: cuenta hecha a mano. 50.000: neto 41.322,31; IIBB 2.066,12; comisión 16% sin IVA 6.611,57; envío 5.000
   const r1 = 50000 / 1.21 * 0.95 - 50000 * .16 / 1.21 - 5000, r2 = 54000 / 1.21 * 0.95 - 54000 * .30 / 1.21 - 5000;
@@ -79,10 +80,17 @@ try {
   await new Promise((r) => setTimeout(r, 61000)); // la revisión rápida se hace como mucho una vez por minuto
   await fetch(`${ML}/__vender?id=MLA2&n=3`);
   const vivo = await j('/api/panel', { accion: 'rapida' });
-  assert.ok(vivo.pausadas.MLA1.t, 'fecha de pausa'); assert.ok(!vivo.pausadas.MLA3); assert.deepEqual([vivo.vivo.preguntas.n, vivo.vivo.reclamos.n], [2, 1]);
+  assert.ok(vivo.pausadas.MLA1.t, 'fecha de pausa'); assert.ok(!vivo.pausadas.MLA3); assert.ok(!('preguntas' in vivo.vivo)); assert.equal(vivo.pedidosHoy, 4); // 1 malla + 3 auriculares; las 5 de Casio no cuentan
   ({ g } = await armado()); assert.equal(g('AUR-1').ops[0].estado, 'pausada'); assert.equal(g('MOC-1').ops[0].estado, 'activa');
   assert.equal(antes, 100); assert.equal(g('AUR-1').stockHoy, 97);
-  ok('revisión rápida: detecta pausas, reactivaciones, ventas de hoy, preguntas y reclamos sin Casio');
+  ok('revisión rápida: detecta pausas, reactivaciones y ventas de hoy, sin Casio');
+
+  // Cambiar el stock desde "Pausadas con stock": se reactiva y la fila se actualiza sola
+  const sk = await j('/api/update-stock', { itemId: 'MLA6', mode: 'apply', quantity: 5, confirm: true, expected: 0 });
+  assert.deepEqual([sk.ok, sk.nuevo, sk.estado], [true, 5, 'active']);
+  await j('/api/panel', { accion: 'refrescar', ids: ['MLA6'] });
+  ({ d, g } = await armado()); assert.ok(!d.pausadas.MLA6); assert.deepEqual([g('FAN-1').ops[0].estado, g('FAN-1').ops[0].st], ['activa', 5]);
+  ok('stock cambiado desde el panel: la publicación se reactiva y la fila se actualiza sin "Actualizar todo"');
   await sync(); assert.equal((await armado()).d.pausadas.MLA1.t, vivo.pausadas.MLA1.t);
   ok('la fecha de pausa se conserva en la actualización siguiente');
 
@@ -94,6 +102,14 @@ try {
   assert.deepEqual([...new Set(dc.rows.map((x) => x.sku))], ['CAS-F91']); assert.equal(dc.sys.length, 1);
   assert.deepEqual(dm.rows.map((x) => [x.itemId, x.ventas]).sort(), [['MLA1', 10], ['MLA2', 33]]); assert.deepEqual(dm.skus, ['AUR-1']);
   assert.equal(dp.sistema.filas.length, 7); assert.ok(dc.connected && dm.connected && dp.conectado);
+  const fm = (id) => dm.rows.find((x) => x.itemId === id);
+  assert.deepEqual([fm('MLA1').estado, fm('MLA1').envio], ['pausada', 5000]); // pausada, pero con su costo de envío
+  await call('/api/margenes', null, 'GET');
+  await fetch(`${ML}/__vender?id=MLA2&n=0`);
+  const ra = await j('/api/margenes', { refrescar: ['MLA2'] });
+  assert.deepEqual(ra.rows.map((x) => [x.itemId, x.ventas, x.precio]), [['MLA2', 33, 54000]]);
+  assert.equal((await j('/api/margenes')).rows.length, 2);
+  ok('Márgenes: envío también en pausadas; refrescar una publicación conserva sus ventas y no duplica filas');
   ok('Ingreso Casio, Márgenes y Panel principal comparten la conexión y guardan sus datos por separado');
 
   const X = [['Listado de stock'], [], ['Código', 'Descripción', 'Stock', 'Costo USD'], ['A1', 'x', '1.234', 'U$S 5,65'], ['a1 ', '', 6, ''], ['Total', '', '', ''], ['007', 'y', 2, 1.5]];
