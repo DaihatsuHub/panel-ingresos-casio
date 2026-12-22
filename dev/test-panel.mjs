@@ -102,8 +102,8 @@ try {
   ok('Excel: títulos en cualquier fila, números argentinos, SKU repetidos y ceros a la izquierda');
   // Autorización revocada: se pide reconectar (se prueba la librería directo, con el acceso ya vencido)
   Object.assign(process.env, { ML_API_BASE: ML, ML_CLIENT_ID: '1', ML_CLIENT_SECRET: 's' });
-  const st = await import('../lib/store.js'), mlib = await import('../lib/ml.js');
-  await st.set('ml:tokens', { access_token: 'x', refresh_token: 'revocado', expires_at: 0, user_id: 777001 });
+  const almacen = await import('../lib/store.js'), mlib = await import('../lib/ml.js');
+  await almacen.set('ml:tokens', { access_token: 'x', refresh_token: 'revocado', expires_at: 0, user_id: 777001 });
   await assert.rejects(mlib.validTokens(), (e) => e.status === 401 && /volver a autorizarla/.test(e.message));
   ok('si Mercado Libre ya no acepta la autorización, el panel pide reconectar');
   console.log('\nTodo en orden.'); process.exit(0);
