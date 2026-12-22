@@ -43,9 +43,10 @@ try {
   // Margen: cuenta hecha a mano. 50.000: neto 41.322,31; IIBB 2.066,12; comisión 16% sin IVA 6.611,57; envío 5.000
   const r1 = 50000 / 1.21 * 0.95 - 50000 * .16 / 1.21 - 5000, r2 = 54000 / 1.21 * 0.95 - 54000 * .30 / 1.21 - 5000;
   const op = (id) => g('AUR-1').ops.find((x) => x.id === id), o1 = op('MLA1'), o2 = op('MLA2'); cerca(o1.margen, r1 / 20000 - 1, '1 pago'); cerca(o2.margen, r2 / 20000 - 1, 'cuotas');
-  cerca(g('AUR-1').margen, (r1 * 10 + r2 * 30) / (20000 * 40) - 1, 'ponderado');
+  cerca(g('AUR-1').margen, (r1 * 11 + r2 * 30) / (20000 * 41) - 1, 'ponderado'); // MLA1 incluye la venta de su catálogo MLA13
+  assert.deepEqual([g('AUR-1').ops.length, o1.u30, o1.cats.map((x) => x.id)], [2, 11, ['MLA13']]);
   cerca(C.resto({ cv: 0, cc: 0, cf: 0, env: 0 }, 163.35, { iva: 21, iibb: 0 }) / 100 - 1, .35, 'ejemplo 135/100');
-  ok('margen por opción y ponderado por SKU');
+  ok('margen por opción y ponderado por SKU; el catálogo sincronizado va dentro de su publicación original');
 
   let pa = C.pausadas(m, cfg, d.ignorados);
   assert.deepEqual(pa.lista.map((x) => [x.g.k, x.urgente]), [['MOC-1', true], ['FAN-1', true], ['LAM-1', false]]);
@@ -100,7 +101,7 @@ try {
   await corre('/api/sync', ['CAS-F91']); await corre('/api/margenes', ['AUR-1']);
   const dc = await j('/api/data'), dm = await j('/api/margenes'), dp = await j('/api/panel');
   assert.deepEqual([...new Set(dc.rows.map((x) => x.sku))], ['CAS-F91']); assert.equal(dc.sys.length, 1);
-  assert.deepEqual(dm.rows.map((x) => [x.itemId, x.ventas, x.cat, x.rel]).sort(), [['MLA1', 10, false, []], ['MLA13', 0, true, ['MLA1']], ['MLA2', 33, false, []]]); assert.deepEqual(dm.skus, ['AUR-1']);
+  assert.deepEqual(dm.rows.map((x) => [x.itemId, x.ventas, x.cat, x.rel]).sort(), [['MLA1', 10, false, []], ['MLA13', 1, true, ['MLA1']], ['MLA2', 33, false, []]]); assert.deepEqual(dm.skus, ['AUR-1']);
   assert.equal(dp.sistema.filas.length, 7); assert.ok(dc.connected && dm.connected && dp.conectado);
   const fm = (id) => dm.rows.find((x) => x.itemId === id);
   assert.deepEqual([fm('MLA1').estado, fm('MLA1').envio], ['pausada', 5000]); // pausada, pero con su costo de envío

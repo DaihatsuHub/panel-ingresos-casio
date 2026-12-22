@@ -29,6 +29,18 @@ export function armar(d) {
   };
   (d.filas || []).forEach(agregar);
 
+  // Una publicación de catálogo sincronizada con una tradicional va dentro de esa opción: sus ventas se suman ahí.
+  for (const g of skus.values()) for (const o of [...g.ops]) {
+    if (!o.cat) continue;
+    const orig = (o.rel || []).map((k) => porClave.get(k)).find((x) => x && !x.cat);
+    if (!orig) continue;
+    g.ops.splice(g.ops.indexOf(o), 1);
+    (orig.cats = orig.cats || []).push(o);
+    porClave.set(o.k, orig);
+    if (porItem.get(o.id) === o) porItem.set(o.id, orig);
+  }
+  for (const [k, g] of skus) if (!g.ops.length) skus.delete(k);
+
   const total = { dias: new Array(31).fill(0), fact: new Array(31).fill(0) };
   const dueño = (clave) => porClave.get(clave) || porItem.get(clave.split(':')[0]);
   const casioFila = new Set((d.filas || []).filter((f) => f.sku.some((x) => casioSkus.has(norm(x)))).map((f) => f.id));
