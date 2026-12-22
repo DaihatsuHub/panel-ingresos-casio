@@ -60,6 +60,8 @@ try {
   assert.ok(!b['MOC-1'], 'solo con publicación activa'); assert.equal(ba.lista[0].g.k, 'REM-M'); cerca(b['REM-M'].variacion, -.9, 'variación');
   cerca(b['REM-M'].desvio, 1 / (10 * 31 / 64) - 1, 'desvío'); cerca(b['AUR-1'].variacion, 14 / 26 - 1, 'SKU suma opciones');
   assert.deepEqual((await j('/api/panel?visitas=MLA9'))['MLA9'], [35, 140]);
+  const sinStock = C.armar({ ...d, sistema: { ...d.sistema, filas: d.sistema.filas.map((f) => (f[0] === 'REM-M' ? [f[0], f[1], 0, f[3]] : f)) } });
+  assert.ok(!C.bajas(sinStock, cfg).lista.some((x) => x.g.k === 'REM-M'), 'sin stock en el sistema no aparece en Los que más bajaron');
   ok('bajas: variación, esperado, desvío y visitas');
 
   assert.deepEqual(C.porAgotarse(m, cfg).map((x) => x.k), ['MAL-1']);
