@@ -34,7 +34,9 @@ const msg = (id, t, mal) => { $(id).textContent = t; $(id).className = 'msg' + (
 
 /* ---------- Piezas ---------- */
 const nombreOp = (o) => (CUOTAS[o.cu] || 'Sin dato de cuotas') + (o.v ? ` · ${o.v}` : '') + (o.cat ? ' · catálogo' : '');
-const linkOp = (o) => (/^https:\/\//.test(o.u) ? `<a href="${esc(o.u)}" target="_blank" rel="noopener">${esc(o.id)}</a>` : esc(o.id));
+const link1 = (o) => (/^https:\/\//.test(o.u) ? `<a href="${esc(o.u)}" target="_blank" rel="noopener">${esc(o.id)}</a>` : esc(o.id));
+// Las de catálogo sincronizadas se muestran junto a su publicación original
+const linkOp = (o) => link1(o) + (o.cats || []).map((c) => ` <span class="catl" title="Catálogo sincronizado con ${esc(o.id)}. Sus ventas se suman a esta opción.">+ catálogo ${link1(c)}${c.p && o.p && Math.abs(c.p - o.p) > 1 ? ` · a ${mf.format(c.p)}` : ''}${c.e !== o.e ? ` · ${c.e === 'otra' ? 'finalizada' : c.e}` : ''}</span>`).join('');
 function prod(g, sec, abre) {
   const k = `${sec}|${g.k}`, ab = abiertos.has(k);
   return `<div class="pr${abre ? '' : ' solo'}">${abre ? `<button type="button" class="tgl" data-abrir="${esc(k)}" aria-expanded="${ab}" aria-label="${ab ? 'Ocultar' : 'Ver'} las opciones de venta de ${esc(g.sku || g.nombre)}">${ab ? '−' : '+'}</button>` : ''}<div><div class="sku">${esc(g.sku) || 'Sin SKU en ML'}</div><div class="nm" title="${esc(g.nombre)}">${esc(g.nombre)}</div></div></div>`;

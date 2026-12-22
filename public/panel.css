@@ -205,3 +205,6 @@ dialog .acc { justify-content: flex-end; }
 .g-tip b { font-size: 14px; font-variant-numeric: tabular-nums; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 760px) { .graf .gw { flex: none; height: 240px; } }
+
+.catl { color: var(--accent); white-space: nowrap; }
+.catl a { color: inherit; }
