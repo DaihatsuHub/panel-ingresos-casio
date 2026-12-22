@@ -109,6 +109,12 @@ try {
   const ra = await j('/api/margenes', { refrescar: ['MLA2'] });
   assert.deepEqual(ra.rows.map((x) => [x.itemId, x.ventas, x.precio]), [['MLA2', 33, 54000]]);
   assert.equal((await j('/api/margenes')).rows.length, 3);
+  await corre('/api/margenes', ['AUR-1', 'REM-M', 'MOC-1']); // REM-M está en una variación; MOC-1 está pausada
+  const dm2 = await j('/api/margenes');
+  assert.deepEqual(dm2.rows.filter((x) => x.sku !== 'AUR-1').map((x) => [x.key, x.sku, x.estado]).sort(), [['MLA3', 'MOC-1', 'activa'], ['MLA9:91', 'REM-M', 'activa']]);
+  await fetch(`${ML}/__pausar?id=MLA3`); await corre('/api/margenes', ['MOC-1']);
+  assert.deepEqual((await j('/api/margenes')).rows.map((x) => [x.key, x.estado]), [['MLA3', 'pausada']]);
+  ok('Márgenes encuentra SKU de variaciones y publicaciones pausadas');
   ok('Márgenes: envío también en pausadas; refrescar una publicación conserva sus ventas y no duplica filas');
   ok('Ingreso Casio, Márgenes y Panel principal comparten la conexión y guardan sus datos por separado');
 

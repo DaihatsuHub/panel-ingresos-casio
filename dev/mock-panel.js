@@ -41,7 +41,7 @@ http.createServer(async (req, res) => {
   if (p === '/__vender') { venta(q.get('id'), { 0: Number(q.get('n')) }); return json(res, 200, {}); }
   if (req.headers.authorization !== `Bearer ${acceso}`) return json(res, 401, { message: 'invalid_token' });
   if (Math.random() < 0.02) return json(res, 429, { message: 'too many requests' });
-  if (p === `/users/${U}/items/search` && (q.get('seller_sku') || q.get('sku'))) return json(res, 200, { results: q.get('sku') ? [] : [...items.values()].filter((i) => i.attributes.some((a) => a.id === 'SELLER_SKU' && a.value_name === q.get('seller_sku'))).map((i) => i.id) });
+  if (p === `/users/${U}/items/search` && (q.get('seller_sku') || q.get('sku'))) return json(res, 200, { results: q.get('sku') ? [] : [...items.values()].filter((i) => (q.get('status') ? i.status === q.get('status') : i.status === 'active') && [i, ...(i.variations || [])].some((o) => (o.attributes || []).some((a) => a.id === 'SELLER_SKU' && a.value_name === q.get('seller_sku')))).map((i) => i.id) });
   if (p === `/users/${U}/items/search`) { const l = [...items.values()].filter((i) => i.status === q.get('status')).map((i) => i.id), s = Number(q.get('scroll_id') || 0), r = l.slice(s, s + 100); return json(res, 200, { results: r, scroll_id: r.length ? String(s + 100) : null }); }
   if (p === '/items/bulk') { stats.bulk++; if (process.env.SIN_BULK) return json(res, 404, {}); return json(res, 200, q.get('ids').split(',').map((id) => ({ status_code: items.has(id) ? 200 : 404, body: items.get(id) || {} }))); }
   if (p === '/orders/search') {
@@ -60,6 +60,6 @@ http.createServer(async (req, res) => {
     if (b.available_quantity != null) { it.available_quantity = b.available_quantity; if (b.available_quantity > 0 && it.sub_status.includes('out_of_stock')) Object.assign(it, { status: 'active', sub_status: [] }); }
     return json(res, 200, it);
   }
-  if ((m = p.match(/^\/items\/(\w+)$/))) { stats.uno++; return items.has(m[1]) ? json(res, 200, items.get(m[1])) : json(res, 404, {}); }
+  if ((m = p.match(/^\/items\/(\w+)$/))) { stats.uno++; if (!items.has(m[1])) return json(res, 404, {}); const it = items.get(m[1]); return json(res, 200, q.get('include_attributes') === 'all' || !it.variations ? it : { ...it, variations: it.variations.map(({ attributes, ...v }) => v) }); }
   json(res, 404, { message: p });
 }).listen(Number(process.env.MOCK_PORT || 4020), () => console.log('Mock listo'));
