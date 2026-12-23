@@ -1,8 +1,8 @@
 import { send, requireAuth } from '../lib/http.js';
 import { validTokens, MlError } from '../lib/ml.js';
-import { revisar, aplicar } from '../lib/promo.js';
+import { revisar, aplicar, revisarLista, aplicarLista } from '../lib/promo.js';
 
-// POST { itemId, price, mode: 'preview' | 'apply', promoId, expected, confirm, ajustar: [promoId], sacar: [promoId] }
+// POST { itemId, price, mode: 'preview' | 'apply' | 'lista-preview' | 'lista-apply', promoId, expected, confirm, ajustar: [promoId], sacar: [promoId] }
 const ids = (x) => (Array.isArray(x) ? x.slice(0, 30).map(String) : []);
 
 export default async function handler(req, res) {
@@ -15,6 +15,14 @@ export default async function handler(req, res) {
     if (!/^MLA\d+$/.test(itemId)) return send(res, 400, { error: 'Publicación inválida.' });
     if (!(price > 0) || price > 1e9) return send(res, 400, { error: 'Precio inválido.' });
     const tokens = await validTokens();
+    // Precio de lista: price es la lista nueva; el precio final no se toca
+    if (b.mode === 'lista-preview') return send(res, 200, await revisarLista(itemId, price, tokens));
+    if (b.mode === 'lista-apply') {
+      if (b.confirm !== true) return send(res, 400, { error: 'Falta la confirmación.' });
+      const lista = Number(b.expectedLista), final = Number(b.expectedFinal);
+      if (!(lista > 0) || !(final > 0)) return send(res, 400, { error: 'Faltan los precios que estabas viendo.' });
+      return send(res, 200, await aplicarLista(itemId, price, { lista, final }, b.forzar === true, tokens));
+    }
     if (b.mode === 'apply') {
       if (b.confirm !== true) return send(res, 400, { error: 'Falta la confirmación.' });
       const expected = Number(b.expected);

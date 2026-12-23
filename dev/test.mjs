@@ -211,6 +211,43 @@ try {
   r = await ap('MLA2022', 94400, { promoId: 'P-DEAL-NAV', expected: 65000, sacar: ['PD-22'] }); assert.deepEqual([r.j.precioFinal, r.j.ajustes[0].sacada], [94400, true]);
   pass('otras promociones vigentes: pasan a $1.000 más que la elegida; las de Mercado Libre no se tocan; sacar una requiere confirmarlo');
 
+  // 7b. Precio de lista sin tocar el precio final
+  const lp2 = (itemId, price, extra) => post('/api/apply-price', { itemId, price, ...(extra ? { mode: 'lista-apply', confirm: true, ...extra } : { mode: 'lista-preview' }) });
+  const fin = async (id) => (await lp2(id, 1)).j.precioFinal;
+  // sin promoción: se crea un descuento propio para que el final quede igual
+  r = await lp2('MLA2002', 239000);
+  assert.deepEqual([r.j.ok, r.j.afecta, r.j.listaActual, r.j.precioFinal, r.j.crearDescuento?.pct], [true, false, 209000, 209000, 12.6], JSON.stringify(r.j));
+  assert.equal((await lp2('MLA2002', 239000, { expectedLista: 209000, expectedFinal: 1 })).j.aplicado, false); // cambió mientras tanto
+  r = await lp2('MLA2002', 239000, { expectedLista: 209000, expectedFinal: 209000 });
+  assert.deepEqual([r.j.aplicado, r.j.precioFinalNuevo, r.j.coincide], [true, 209000, true], JSON.stringify(r.j));
+  assert.deepEqual([(await mockItem('MLA2002')).price, await fin('MLA2002')], [239000, 209000]);
+  // sin promoción y lista por debajo del final: avisa y no aplica sin forzar
+  r = await lp2('MLA2003', 35000); assert.deepEqual([r.j.afecta, r.j.finalEstimado], [true, 35000]); assert.match(r.j.avisos[0], /bajaría/);
+  r = await lp2('MLA2003', 35000, { expectedLista: 39900, expectedFinal: 39900 });
+  assert.deepEqual([r.j.aplicado, (await mockItem('MLA2003')).price], [false, 39900]);
+  // descuento propio: sube la lista y el descuento sigue al mismo precio
+  r = await lp2('MLA2005', 64900); assert.deepEqual([r.j.afecta, r.j.precioFinal, r.j.promos[0].despues], [false, 56000, 13.7], JSON.stringify(r.j));
+  r = await lp2('MLA2005', 64900, { expectedLista: 59900, expectedFinal: 56000 });
+  assert.deepEqual([r.j.aplicado, r.j.precioFinalNuevo, (await mockItem('MLA2005')).price], [true, 56000, 64900]);
+  // la lista por debajo de la promoción la elimina: avisa; forzado, se aplica
+  r = await lp2('MLA2005', 55000); assert.equal(r.j.afecta, true); assert.match(r.j.avisos.join(' '), /elimina/);
+  assert.equal((await lp2('MLA2005', 55000, { expectedLista: 64900, expectedFinal: 56000 })).j.aplicado, false);
+  r = await lp2('MLA2005', 55000, { expectedLista: 64900, expectedFinal: 56000, forzar: true });
+  assert.deepEqual([r.j.aplicado, await fin('MLA2005')], [true, 55000]);
+  // campaña: bajar la lista avisa porque el descuento de la campaña se achica
+  const c0 = (await lp2('MLA2020', 1)).j, deal = c0.promos.find((x) => x.tipo === 'DEAL');
+  r = await lp2('MLA2020', c0.listaActual - 5000); assert.equal(r.j.afecta, true); assert.match(r.j.avisos.join(' '), /Navidad.*el descuento baja/);
+  r = await lp2('MLA2020', c0.listaActual + 10000); assert.equal(r.j.afecta, false, JSON.stringify(r.j)); assert.ok(deal);
+  // cuenta donde ML no deja cambiar el precio con promoción: con descuento propio se saca y se vuelve a crear
+  await fetch('http://localhost:4010/__rechazar?v=1');
+  r = await lp2('MLA2002', 249000, { expectedLista: 239000, expectedFinal: 209000 });
+  assert.deepEqual([r.j.aplicado, r.j.via, r.j.precioFinalNuevo, (await mockItem('MLA2002')).price], [true, 'recreado', 209000, 249000], JSON.stringify(r.j));
+  r = await lp2('MLA2020', c0.listaActual + 10000, { expectedLista: c0.listaActual, expectedFinal: c0.precioFinal });
+  assert.equal(r.j.aplicado, false); assert.match(r.j.motivo, /Navidad/); assert.equal((await mockItem('MLA2020')).price, c0.listaActual);
+  await fetch('http://localhost:4010/__rechazar?v=0');
+  assert.equal((await lp2('MLA2007', 99000)).j.ok, false); // con variaciones
+  pass('precio de lista: el precio final no cambia; si afecta una promoción avisa y no se aplica sin confirmarlo');
+
   // 8. Cerrar sesión
   await call('/api/session', { method: 'DELETE' });
   assert.equal((await call('/api/data')).status, 401);

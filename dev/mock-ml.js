@@ -75,6 +75,7 @@ const finalPrice = (it) => {
   return vig.length ? Math.min(...vig.map((p) => p.price)) : it.price;
 };
 
+let rechazaConPromo = false; // si es true, imita una cuenta donde ML no deja cambiar el precio con promoción vigente
 const codes = new Map();
 let refreshToken = 'TG-initial';
 let accessCounter = 0;
@@ -119,6 +120,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (p === '/__stats') return json(res, 200, stats);
+  if (p === '/__rechazar') { rechazaConPromo = u.searchParams.get('v') === '1'; return json(res, 200, { rechazaConPromo }); }
   if (p === '/__item') return json(res, 200, items.find((x) => x.id === u.searchParams.get('id')) || null);
 
   // --- API (requiere token) ---
@@ -159,7 +161,13 @@ const server = http.createServer(async (req, res) => {
         for (const v of b.variations) { const vv = it.variations?.find((x) => x.id === v.id); if (!vv) return json(res, 400, { message: 'variation not found' }); vv.available_quantity = v.available_quantity; }
         it.available_quantity = it.variations.reduce((a, v) => a + v.available_quantity, 0);
       } else if (b.price !== undefined) {
-        if ((promos[it.id] || []).some((x) => x.status === 'started' && ['DEAL', 'PRICE_DISCOUNT'].includes(x.type))) return json(res, 400, { message: 'item in promotion: price cannot be modified' });
+        const vig = (promos[it.id] || []).filter((x) => x.status === 'started' && ['DEAL', 'PRICE_DISCOUNT'].includes(x.type));
+        if (rechazaConPromo && vig.length) return json(res, 400, { message: 'item in promotion: price cannot be modified' });
+        // Como Mercado Libre: la promoción que queda igual o por encima del precio nuevo se cae; las otras siguen.
+        for (const x of vig) {
+          if (x.price >= b.price) { if (x.type === 'PRICE_DISCOUNT') promos[it.id].splice(promos[it.id].indexOf(x), 1); else { x.status = 'candidate'; delete x.price; } }
+          else x.original_price = b.price;
+        }
         it.price = b.price;
       } else if (b.available_quantity !== undefined) {
         it.available_quantity = b.available_quantity;
