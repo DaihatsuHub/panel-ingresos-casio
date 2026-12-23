@@ -22,7 +22,7 @@ const cfg = { minStock: 1, margenMin: 10, diasStock: 7, minVentas: 5, minSemana:
 for (const k of ['tc', 'iva', 'iibb']) if (typeof lee(LS_M)[k] === 'number') cfg[k] = lee(LS_M)[k];
 const guardaCfg = () => { const { tc, iva, iibb, ...r } = cfg; escribe(LS, { cfg: r }); escribe(LS_M, { tc }); };
 
-let D = null, M = null, vis = {}, filtro = 'todas', ampliado = null;
+let D = null, M = null, vis = {}, filtro = 'todas', ampliado = null, filtroSp = 'stock', vistaMv = '30';
 const abiertos = new Set(), largo = {};
 
 async function api(url, body) {
@@ -38,10 +38,10 @@ const msg = (id, t, mal) => { $(id).textContent = t; $(id).className = 'msg' + (
 const nombreOp = (o) => (CUOTAS[o.cu] || 'Sin dato de cuotas') + (o.v ? ` · ${o.v}` : '') + (o.cat ? ' · catálogo' : '');
 const link1 = (o) => (/^https:\/\//.test(o.u) ? `<a href="${esc(o.u)}" target="_blank" rel="noopener">${esc(o.id)}</a>` : esc(o.id));
 // Las de catálogo sincronizadas se muestran junto a su publicación original
-const linkOp = (o) => link1(o) + (o.cats || []).map((c) => ` <span class="catl" title="Catálogo sincronizado con ${esc(o.id)}. Sus ventas se suman a esta opción.">+ catálogo ${link1(c)}${c.p && o.p && Math.abs(c.p - o.p) > 1 ? ` · a ${mf.format(c.p)}` : ''}${c.e !== o.e ? ` · ${c.e === 'otra' ? 'finalizada' : c.e}` : ''}</span>`).join('');
+const linkOp = (o) => link1(o) + (o.dups || []).map((x) => ` <span class="catl" title="Otra publicación del mismo SKU y la misma opción de pago, no sincronizada. Sus ventas se suman acá.">+ ${link1(x)}${x.p && o.p && Math.abs(x.p - o.p) > 1 ? ` · a ${mf.format(x.p)}` : ''}${x.estado !== o.estado ? ` · ${x.estado === 'otra' ? 'finalizada' : x.estado}` : ''}</span>`).join('') + (o.cats || []).map((c) => ` <span class="catl" title="Catálogo sincronizado con ${esc(o.id)}. Sus ventas se suman a esta opción.">+ catálogo ${link1(c)}${c.p && o.p && Math.abs(c.p - o.p) > 1 ? ` · a ${mf.format(c.p)}` : ''}${c.e !== o.e ? ` · ${c.e === 'otra' ? 'finalizada' : c.e}` : ''}</span>`).join('');
 function prod(g, sec, abre) {
   const k = `${sec}|${g.k}`, ab = abiertos.has(k);
-  return `<div class="pr${abre ? '' : ' solo'}">${abre ? `<button type="button" class="tgl" data-abrir="${esc(k)}" aria-expanded="${ab}" aria-label="${ab ? 'Ocultar' : 'Ver'} las opciones de venta de ${esc(g.sku || g.nombre)}">${ab ? '−' : '+'}</button>` : ''}<div><div class="sku">${esc(g.sku) || 'Sin SKU en ML'}</div><div class="nm" title="${esc(g.nombre)}">${esc(g.nombre)}</div></div></div>`;
+  return `<div class="pr${abre ? '' : ' solo'}">${abre ? `<button type="button" class="tgl" data-abrir="${esc(k)}" aria-expanded="${ab}" aria-label="${ab ? 'Ocultar' : 'Ver'} las opciones de venta de ${esc(g.sku || g.nombre)}">${ab ? '−' : '+'}</button>` : ''}<div><div class="sku">${esc(g.sku) || 'Sin SKU en ML'}</div><div class="nm" title="${esc(g.nombre)}">${esc(g.nombre)}</div>${g.ops.length === 1 && g.ops[0].dups ? `<span class="s2">${linkOp(g.ops[0])}</span>` : ''}</div></div>`;
 }
 const estadoOp = (o) => (o.estado === 'activa' ? '<span class="pill good">Activa</span>' : o.estado === 'pausada' ? '<span class="pill warn">Pausada</span>' : '<span class="pill mute">Finalizada</span>');
 const cM = (x) => (x == null ? '' : x < 0 ? 't-bad' : x < cfg.margenMin / 100 ? 't-warn' : 't-good');
@@ -87,11 +87,19 @@ function dibujar() {
     kp('Ventas de hoy', hayMl ? mf.format(M.total.fact[0]) : '—', hayMl ? `${plural(ped0, 'venta', 'ventas')} · ${plural(M.total.dias[0], 'unidad', 'unidades')}` : 'sin datos todavía') +
     kp('Facturación 30 días', hayMl ? mf.format(fac30) : '—', hayMl ? `${plural(ped30, 'venta', 'ventas')} · ${plural(C.suma(M.total.dias, 0, 29), 'unidad', 'unidades')}` : 'sin datos todavía') +
     kp('Ticket promedio 30 días', hayMl && ped30 ? mf.format(fac30 / ped30) : '—', 'facturación ÷ cantidad de ventas') +
-    kp('Sin ninguna opción activa', hayMl && haySis ? nf.format(urg) : '—', 'productos con stock y todo pausado');
+    (ES_C ? kp('Sin publicar con stock', hayMl && haySis ? nf.format(C.sinPublicar(M).filter((x) => x.stock > 0).length) : '—', 'SKU de Casio sin ninguna publicación')
+      : kp('Sin ninguna opción activa', hayMl && haySis ? nf.format(urg) : '—', 'productos con stock y todo pausado'));
 
   let h = '';
-  // 1. Pausadas con stock
-  {
+  // 1. Pausadas con stock (principal) o Sin publicar (CASIO)
+  if (ES_C) {
+    const todos = C.sinPublicar(M), conStock = todos.filter((x) => x.stock > 0), L = filtroSp === 'stock' ? conStock : todos;
+    const chips = `<div class="chips" role="group" aria-label="Filtrar sin publicar">${[['stock', 'Con stock', conStock.length], ['todos', 'Todos', todos.length]].map(([k, t, n]) => `<button type="button" class="chip" data-fsp="${k}" aria-pressed="${filtroSp === k}">${t}<b>${n}</b></button>`).join('')}</div>`;
+    h += seccion('sp', 'Sin publicar', ['SKU de Casio sin ninguna publicación activa ni pausada', 'SKU del Excel de Ingreso Casio que no tienen ninguna publicación activa ni pausada en Mercado Libre. Primero los que tienen más stock.'], chips,
+      th([['Producto'], ['Stock'], ['Último ingreso'], ['Costo USD'], ['']]),
+      L.map((x) => `<tr><td><div class="pr solo"><div><div class="sku">${esc(x.sku)}</div><div class="nm" title="${esc(x.nombre)}">${esc(x.nombre)}</div></div></div></td><td>${nf.format(x.stock || 0)}</td><td>${x.fecha ? esc(fechaCorta(x.fecha)) : NA}</td><td>${x.costo > 0 ? `US$ ${x.costo.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : NA}</td><td><a class="btn mini" href="${esc(buscarMl(x.sku))}" target="_blank" rel="noopener" title="Buscar ${esc(x.sku)} en Mercado Libre">Buscar en ML</a></td></tr>`),
+      !hayMl || !haySis ? falta : filtroSp === 'stock' ? 'Todos los SKU con stock tienen publicación.' : 'Todos los SKU tienen publicación.');
+  } else {
     const L = { todas: pa.lista, urgentes: pa.lista.filter((x) => x.urgente), parciales: pa.lista.filter((x) => !x.urgente), ignorados: pa.ign };
     const chips = `<div class="chips" role="group" aria-label="Filtrar pausadas">${[['todas', 'Todas'], ['urgentes', 'Nada activo'], ['parciales', 'Alguna activa'], ['ignorados', 'Ignorados']].map(([k, t]) => `<button type="button" class="chip" data-filtro="${k}" aria-pressed="${filtro === k}">${t}<b>${L[k].length}</b></button>`).join('')}</div>`;
     const ig = filtro === 'ignorados';
@@ -110,14 +118,20 @@ function dibujar() {
     h += seccion('pa', 'Pausadas con stock', ig ? ['Vuelven solos cuando entra stock', 'Vuelven solos a la lista cuando un Excel nuevo trae más stock que el último cargado.'] : ['Primero, lo que más venta te hace perder', 'Tu sistema dice que hay stock, pero la publicación está pausada. Primero, lo que más venta te hace perder. Si la pausa es por falta de stock, al cargar stock en Mercado Libre se reactiva sola.'], chips + ajuste('minStock', 'Desde', 'unidades'),
       th([['Producto'], ['Situación', 1], ['Motivo', 1], ['Stock real'], ['Ventas 30 d<br>de lo pausado'], ['Stock en<br>Mercado Libre'], ['']]), filas, !hayMl || !haySis ? falta : ig ? 'No hay productos ignorados.' : 'No hay publicaciones pausadas con stock en este filtro.');
   }
-  // 2. Más vendidos
-  h += seccion('mv', 'Más vendidos en 30 días', ['Tocá + para ver cada opción de venta', 'Suma todas las opciones de venta de cada SKU. El margen del SKU se pondera por las ventas de cada opción; desplegalo para ver cada una.'], '',
-    th([['Producto'], ['Ventas 30 d'], ['Facturación 30 d'], ['Precio actual'], ['Margen'], ['Stock alcanza para']]),
-    C.masVendidos(M).slice(0, 300).map((g) => {
-      const ps = g.ops.filter((o) => o.estado === 'activa' && o.p > 0).map((o) => o.p), a = Math.min(...ps), b = Math.max(...ps);
-      return `<tr><td>${prod(g, 'mv', g.ops.length > 1)}</td><td>${nf.format(g.u30)}</td><td>${plata(g.f30)}</td><td>${!ps.length ? '<span class="pill warn">Nada activo</span>' : a === b ? plata(a) : `${plata(a)} a ${plata(b)}`}</td>${margenTd(g.margen, g.ops.length === 1 ? g.ops[0] : null)}<td>${diasTxt(g)}</td></tr>` +
-        (abiertos.has(`mv|${g.k}`) ? g.ops.map((o) => `<tr class="op"><td>${esc(nombreOp(o))}<span class="s2">${linkOp(o)}</span></td><td>${nf.format(o.u30)}</td><td>${plata(o.f30)}</td><td>${plata(o.p)}${o.pl > o.p ? `<span class="s2">lista ${mf.format(o.pl)}</span>` : ''}</td>${margenTd(o.margen, o)}<td>${estadoOp(o)}</td></tr>`).join('') : '');
-    }), !hayMl ? falta : 'No hubo ventas en los últimos 30 días.');
+  // 2. Más vendidos (30 días u hoy)
+  {
+    const hoy = vistaMv === 'hoy';
+    const chips = `<div class="chips" role="group" aria-label="Período">${[['30', 'Últimos 30 días'], ['hoy', 'Hoy']].map(([k, t]) => `<button type="button" class="chip" data-vmv="${k}" aria-pressed="${vistaMv === k}">${t}</button>`).join('')}</div>`;
+    const lista = hoy ? C.vendidosHoy(M) : C.masVendidos(M);
+    h += seccion('mv', hoy ? 'Vendidos hoy' : 'Más vendidos en 30 días', hoy ? ['Lo vendido en el día, hasta ahora', `Unidades vendidas hoy, ${AMBITO}, hasta este momento. Se actualiza solo cada 3 minutos con la página abierta.`] : ['Tocá + para ver cada opción de venta', 'Suma todas las opciones de venta de cada SKU. El margen del SKU se pondera por las ventas de cada opción; desplegalo para ver cada una.'], chips,
+      th([['Producto'], [hoy ? 'Vendidas hoy' : 'Ventas 30 d'], [hoy ? 'Facturación hoy' : 'Facturación 30 d'], ['Precio actual'], ['Margen'], ['Stock alcanza para']]),
+      lista.slice(0, 300).map((g) => {
+        const ps = g.ops.filter((o) => o.estado === 'activa' && o.p > 0).map((o) => o.p), a = Math.min(...ps), b = Math.max(...ps);
+        const u = hoy ? g.dias[0] : g.u30, f = hoy ? g.fact[0] : g.f30;
+        return `<tr><td>${prod(g, 'mv', g.ops.length > 1)}</td><td>${nf.format(u)}</td><td>${plata(f)}</td><td>${!ps.length ? '<span class="pill warn">Nada activo</span>' : a === b ? plata(a) : `${plata(a)} a ${plata(b)}`}</td>${margenTd(g.margen, g.ops.length === 1 ? g.ops[0] : null)}<td>${diasTxt(g)}</td></tr>` +
+          (abiertos.has(`mv|${g.k}`) ? g.ops.map((o) => `<tr class="op"><td>${esc(nombreOp(o))}<span class="s2">${linkOp(o)}</span></td><td>${nf.format(hoy ? o.dias[0] : o.u30)}</td><td>${plata(hoy ? o.fact[0] : o.f30)}</td><td>${plata(o.p)}${o.pl > o.p ? `<span class="s2">lista ${mf.format(o.pl)}</span>` : ''}</td>${margenTd(o.margen, o)}<td>${estadoOp(o)}</td></tr>`).join('') : '');
+      }), !hayMl ? falta : hoy ? 'Todavía no hubo ventas hoy.' : 'No hubo ventas en los últimos 30 días.');
+  }
   // Gráficos por día
   {
     const dias = Array.from({ length: 31 }, (_, i) => 30 - i); // de hace 30 días a hoy
@@ -129,15 +143,15 @@ function dibujar() {
   // 4. Los que más bajaron
   const ba = C.bajas(M, cfg);
   h += seccion('ba', 'Los que más bajaron', [ba.vt == null ? 'Última semana contra la anterior' : `Última semana contra la anterior. Total: ${pct(ba.vt, 1)}`, ba.vt == null ? 'Últimos 7 días completos contra los 7 anteriores.' : `Últimos 7 días completos contra los 7 anteriores. El total (${AMBITO}) pasó de ${nf.format(ba.t0)} a ${nf.format(ba.t1)} unidades (${pct(ba.vt, 1)}). El desvío compara cada producto con lo que habría vendido si seguía al total. Solo productos con stock en tu sistema.`], ajuste('minSemana', 'Con al menos', 'ventas previas'),
-    th([['Producto'], ['Semana<br>anterior'], ['Última<br>semana'], ['Variación'], ['Esperadas'], ['Desvío'], ['Posible causa', 1]]),
+    th([['Producto'], ['Semana<br>anterior'], ['Última<br>semana'], ['Variación'], ['Esperadas'], ['Desvío'], ['Posible causa', 1], ['Precio nuevo']]),
     ba.lista.map((x) => {
       const g = x.g, ps = g.ops.filter((o) => o.estado === 'pausada'), ca = [];
       if (g.stockHoy === 0) ca.push('Sin stock en tu sistema');
       if (ps.length) ca.push(plural(ps.length, 'opción pausada', 'opciones pausadas'));
       if (x.precio > 0.03) ca.push(`Precio promedio ${pct(x.precio, 1)}`);
       const vv = visitasDe(g); if (vv && vv[1] >= 20 && vv[0] / vv[1] - 1 < -0.2) ca.push(`Visitas ${pct(vv[0] / vv[1] - 1, 1)}`);
-      return `<tr><td>${prod(g, 'ba', g.ops.length > 1)}</td><td>${nf.format(x.s0)}</td><td>${nf.format(x.s1)}</td><td>${pct(x.variacion)}<span class="s2 corto">${nf.format(x.s0)} → ${nf.format(x.s1)}</span></td><td>${x.esperadas == null ? NA : n1.format(x.esperadas)}</td><td class="${x.desvio <= -0.3 ? 't-bad' : ''}">${pct(x.desvio, 1)}</td><td class="l">${ca.length ? ca.map(esc).join('<br>') : '<span class="muted">Sin causa clara</span>'}</td></tr>` +
-        (abiertos.has(`ba|${g.k}`) ? g.ops.map((o) => { const a = C.suma(o.dias, 8, 14), b = C.suma(o.dias, 1, 7); return `<tr class="op"><td>${esc(nombreOp(o))}<span class="s2">${linkOp(o)}</span></td><td>${nf.format(a)}</td><td>${nf.format(b)}</td><td>${a ? pct(b / a - 1, 1) : NA}</td><td></td><td></td><td class="l">${estadoOp(o)}</td></tr>`; }).join('') : '');
+      return `<tr><td>${prod(g, 'ba', g.ops.length > 1)}</td><td>${nf.format(x.s0)}</td><td>${nf.format(x.s1)}</td><td>${pct(x.variacion)}<span class="s2 corto">${nf.format(x.s0)} → ${nf.format(x.s1)}</span></td><td>${x.esperadas == null ? NA : n1.format(x.esperadas)}</td><td class="${x.desvio <= -0.3 ? 't-bad' : ''}">${pct(x.desvio, 1)}</td><td class="l">${ca.length ? ca.map(esc).join('<br>') : '<span class="muted">Sin causa clara</span>'}</td><td>${g.ops.length === 1 ? precioCelda(g.ops[0]) : '<span class="s2">Desplegá para elegir la opción</span>'}</td></tr>` +
+        (abiertos.has(`ba|${g.k}`) ? g.ops.map((o) => { const a = C.suma(o.dias, 8, 14), b = C.suma(o.dias, 1, 7); return `<tr class="op"><td>${esc(nombreOp(o))}<span class="s2">${linkOp(o)}</span></td><td>${nf.format(a)}</td><td>${nf.format(b)}</td><td>${a ? pct(b / a - 1, 1) : NA}</td><td></td><td></td><td class="l">${estadoOp(o)}</td><td>${precioCelda(o)}</td></tr>`; }).join('') : '');
     }), !hayMl ? falta : 'Ningún producto con ventas suficientes bajó respecto de la semana anterior.');
   // 5. Margen bajo o negativo
   h += seccion('mb', 'Margen bajo o negativo', ['Por opción de venta, solo activas', 'Por opción de venta: un mismo SKU puede dejar bien en 1 pago y perder plata en cuotas. Solo publicaciones activas.'], ajuste('margenMin', 'Avisar debajo de', '%'),
@@ -230,6 +244,68 @@ function moverGrafico(e) {
 function ocultarTip(c) { const t = c.querySelector('.g-tip'); if (t) t.hidden = true; c.querySelectorAll('.g-cruz').forEach((l) => { l.setAttribute('x1', -20); l.setAttribute('x2', -20); }); c.querySelectorAll('.g-punto').forEach((x) => x.setAttribute('cx', -20)); }
 document.addEventListener('pointermove', moverGrafico);
 document.addEventListener('pointerdown', moverGrafico);
+
+/* ---------- Búsquedas y fechas ---------- */
+function buscarMl(q) { return 'https://listado.mercadolibre.com.ar/' + encodeURIComponent(String(q).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')); }
+function fechaCorta(f) { const m = String(f).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(f); }
+
+/* ---------- Cambiar el precio eligiendo la promoción (igual que en Márgenes) ---------- */
+const precios = {}; // precio escrito por opción, para no perderlo al repintar
+function precioCelda(o) {
+  if (o.estado !== 'activa' && o.estado !== 'pausada') return '';
+  return `<div class="stk"><input type="number" inputmode="numeric" min="1" step="1" placeholder="${o.p ? Math.round(o.p) : ''}" value="${precios[o.k] ?? ''}" data-pr="${esc(o.k)}" aria-label="Precio nuevo de ${esc(o.id)}"><button type="button" class="btn mini" data-apr="${esc(o.k)}">Aplicar</button></div>`;
+}
+document.addEventListener('input', (e) => { if (e.target.dataset?.pr) precios[e.target.dataset.pr] = e.target.value; });
+const TIPO = { SIN_PROMO: 'Sin descuento', DEAL: 'Campaña de Mercado Libre', PRICE_DISCOUNT: 'Descuento propio', MARKETPLACE_CAMPAIGN: 'Campaña con aporte de ML', DOD: 'Oferta del día', LIGHTNING: 'Oferta relámpago', PRE_NEGOTIATED: 'Pre-acordada', SELLER_CAMPAIGN: 'Campaña del vendedor', SMART: 'Campaña automática', VOLUME: 'Descuento por volumen' };
+const EST = { started: 'vigente', candidate: 'disponible para sumarse', pending: 'programada' };
+const ACC = { lista: 'Dejar este precio sin descuento', cambiar: 'Cambiar el precio de esta publicación dentro de la campaña', sumar: 'Sumar esta publicación a la campaña con este precio', recrear: 'Reemplazar tu descuento propio por uno con este precio' };
+function opcionPromo(o, primera) {
+  const rango = o.min != null || o.max != null ? `<span class="s2">Precio permitido en esta campaña: ${o.min != null ? mf.format(o.min) : '—'} a ${o.max != null ? mf.format(o.max) : '—'}</span>` : '';
+  return `<label class="opt${o.puede ? '' : ' off'}"><input type="radio" name="promo" value="${esc(o.promoId)}"${o.puede ? (primera ? ' checked' : '') : ' disabled'}><span><b>${esc(o.nombre)}</b> <span class="muted">${esc(TIPO[o.tipo] || o.tipo)}${o.estado ? ' · ' + esc(EST[o.estado] || o.estado) : ''}</span>${o.puede ? `<span class="s2">${esc(o.accionTexto || ACC[o.accion] || '')}</span>${rango}${o.nota ? `<span class="s2">${esc(o.nota)}</span>` : ''}` : `<span class="s2 t-bad">${esc(o.motivo)}</span>${rango}`}</span></label>`;
+}
+let aplicando = null;
+const buscarOp = (k) => { for (const g of M.skus) for (const o of g.ops) { if (o.k === k) return { o, g }; for (const x of o.dups || []) if (x.k === k) return { o: x, g, de: o }; } return {}; };
+async function pedirPrecio(k, fijo) {
+  const { o, g } = buscarOp(k), precio = Math.round(fijo || Number(precios[k]));
+  if (!o) return;
+  if (!(precio > 0)) { const i = [...document.querySelectorAll('[data-pr]')].find((x) => x.dataset.pr === k); if (i) { i.classList.add('mal'); i.focus(); } return; }
+  aplicando = { k, id: o.id, precio, g };
+  dialogo(`<h2 id="dlgT">Aplicar precio</h2><p>Consultando las promociones de ${esc(o.id)} en Mercado Libre…</p>`);
+  let j;
+  try { j = await api('/api/apply-price', { itemId: o.id, price: precio, mode: 'preview' }); } catch (e) { j = { error: e.message }; }
+  if (aplicando?.k !== k) return;
+  if (j.error) return dialogo(`<h2 id="dlgT">Aplicar precio</h2><p class="err">${esc(j.error)}</p><div class="acc"><button type="button" class="btn" data-cerrar>Cerrar</button></div>`);
+  aplicando.esperado = j.precioActual; aplicando.info = j;
+  const costo = g.costo, r = costo ? C.resto(o, precio, cfg) : null, mg = r != null ? r / costo - 1 : null;
+  let primera = true;
+  const opciones = (j.opciones || []).map((x) => { const h = opcionPromo(x, x.puede && primera); if (x.puede) primera = false; return h; }).join('');
+  dialogo(`<h2 id="dlgT">Aplicar precio</h2><p><b>${esc(g.sku || g.nombre)}</b> · ${esc(o.id)} · ${esc(nombreOp(o))}</p>
+    <table class="pre"><tbody><tr><td class="l">Precio final actual</td><td>${plata(j.precioActual)}</td></tr><tr><td class="l">Precio que querés aplicar</td><td><b>${plata(j.precioNuevo)}</b></td></tr><tr><td class="l">Margen con ese precio</td><td class="${cM(mg)}">${pct(mg)}</td></tr></tbody></table>
+    ${j.ok ? '<p>Elegí cómo aplicar el precio:</p>' : `<p class="err">${esc(j.motivo)}</p>`}<div class="opts">${opciones}</div>${j.ok ? '<div class="ajustes" data-ajustes></div>' : ''}
+    <div class="acc"><button type="button" class="btn" data-cerrar>${j.ok ? 'Cancelar' : 'Cerrar'}</button>${j.ok ? '<button type="button" class="btn primary" data-prgo>Aplicar en la opción elegida</button>' : ''}</div>`);
+  window.Ajustes?.iniciar($('dlgB'), j, plata, esc);
+}
+async function confirmarPrecio() {
+  const a = aplicando, sel = $('dlgB').querySelector('input[name="promo"]:checked');
+  if (!a || !sel) return;
+  const aj = window.Ajustes ? window.Ajustes.pedido($('dlgB'), a.info, sel.value) : { ajustar: [], sacar: [] };
+  dialogo('<h2 id="dlgT">Aplicar precio</h2><p>Aplicando el precio en Mercado Libre… no cierres esta ventana.</p>');
+  let j;
+  try { j = await api('/api/apply-price', { itemId: a.id, price: a.precio, mode: 'apply', promoId: sel.value, confirm: true, expected: a.esperado, ajustar: aj.ajustar, sacar: aj.sacar }); } catch (e) { j = { error: e.message }; }
+  aplicando = null;
+  if (!(j.ok && j.aplicado)) return dialogo(`<h2 id="dlgT">Aplicar precio</h2><p class="err">${esc(j.motivo || j.error || 'No se pudo aplicar.')}</p><div class="acc"><button type="button" class="btn" data-cerrar>Cerrar</button></div>`);
+  delete precios[a.k];
+  const nom = j.opcion ? ` en “${esc(j.opcion.nombre)}”` : '';
+  // Otras publicaciones iguales (misma opción de pago, no sincronizadas): se ofrece el mismo precio
+  const { o } = buscarOp(a.k), base = o?.dups ? o : null, otras = base ? base.dups : [];
+  const ofrecer = otras.map((x) => `<button type="button" class="btn" data-prdup="${esc(x.k)}" data-precio="${a.precio}">Aplicar ${mf.format(a.precio)} también en ${esc(x.id)}</button>`).join('');
+  dialogo(`<h2 id="dlgT">Aplicar precio</h2>${j.coincide === false ? `<p class="t-warn">Se aplicó el precio${nom}, pero Mercado Libre muestra ahora ${mf.format(j.precioFinal)}: hay otra promoción vigente con un precio menor.</p>` : `<p class="t-good">Listo: el precio final quedó en ${mf.format(j.precioFinal || a.precio)}${j.sinPromo ? ', sin promoción' : nom}.</p>`}
+    ${window.Ajustes ? window.Ajustes.resultado(j, plata, esc) : ''}${ofrecer ? `<p>Este SKU tiene otra publicación con la misma opción de pago:</p><div class="acc" style="justify-content:flex-start">${ofrecer}</div>` : ''}
+    <p class="muted" data-refresco>Actualizando los datos de este SKU…</p><div class="acc"><button type="button" class="btn primary" data-cerrar>Cerrar</button></div>`);
+  const ids = [...new Set(a.g.ops.flatMap((x) => [x.id, ...(x.dups || []).map((y) => y.id), ...(x.cats || []).map((y) => y.id)]))].slice(0, 20);
+  try { await api('/api/panel', { accion: 'refrescar', ids }); await traer(); const el = $('dlgB').querySelector('[data-refresco]'); if (el) { el.textContent = 'Los datos de este SKU ya están actualizados.'; el.className = 't-good'; } }
+  catch { const el = $('dlgB').querySelector('[data-refresco]'); if (el) el.textContent = 'No se pudieron actualizar los datos: tocá “Actualizar todo” más tarde.'; }
+}
 
 /* ---------- Stock desde "Pausadas con stock" ---------- */
 function stockCelda(o) {
@@ -333,7 +409,7 @@ function reconectar(e) {
 
 async function rapida() {
   if (!D?.conectado || !D.actualizado || document.hidden) return;
-  if (document.activeElement?.dataset?.st) return; // no se repinta mientras escribís un stock
+  if (document.activeElement?.dataset?.st || document.activeElement?.dataset?.pr || $('dlg').open) return; // no se repinta mientras escribís o con una ventana abierta
   try {
     const r = await api('/api/panel', { accion: 'rapida', modo: MODO });
     if (r.sinDatos) return;
@@ -375,6 +451,11 @@ document.addEventListener('click', async (e) => {
     try { D.ignorados = (await api('/api/panel', { accion: d.ig === '1' ? 'ignorar' : 'reactivar', sku: d.sku, modo: MODO })).ignorados; dibujar(); } catch (err) { t.disabled = false; msg('msg', err.message, true); }
   }
   else if (d.gst) guardarStock(d.gst, t);
+  else if (d.apr) pedirPrecio(d.apr);
+  else if (d.fsp) { filtroSp = d.fsp; dibujar(); document.querySelector(`[data-fsp="${filtroSp}"]`)?.focus(); }
+  else if (d.vmv) { vistaMv = d.vmv; dibujar(); document.querySelector(`[data-vmv="${vistaMv}"]`)?.focus(); }
+  else if (d.prgo != null) confirmarPrecio();
+  else if (d.prdup) pedirPrecio(d.prdup, Number(d.precio));
   else if (d.ver) verCruce();
   else if ('cerrar' in d) $('dlg').close();
   else if (t.id === 'cargar') { $('dlg').close(); cargar(); }
@@ -386,7 +467,7 @@ document.addEventListener('change', (e) => {
   if (d.cfg) { const v = parseFloat(e.target.value); if (v >= 0) { cfg[d.cfg] = v; guardaCfg(); } dibujar(); }
   else if (d.col) { det.col[d.col] = Number(e.target.value); elegir(); $('dlgB').querySelector(`[data-col="${d.col}"]`).focus(); }
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset?.st) { const b = [...document.querySelectorAll('[data-gst]')].find((x) => x.dataset.gst === e.target.dataset.st); if (b) guardarStock(e.target.dataset.st, b); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset?.pr) { e.preventDefault(); pedirPrecio(e.target.dataset.pr); return; } if (e.key === 'Enter' && e.target.dataset?.st) { const b = [...document.querySelectorAll('[data-gst]')].find((x) => x.dataset.gst === e.target.dataset.st); if (b) guardarStock(e.target.dataset.st, b); } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) rapida(); });
 setInterval(rapida, 3 * 60000);
 

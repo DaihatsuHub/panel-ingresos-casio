@@ -13,7 +13,7 @@ export function resto(op, precio, cfg) {
 export function armar(d) {
   const casioIds = new Set(d.casio || []), casioSkus = new Set(d.casioSkus || []);
   const sis = new Map();
-  for (const [sku, nombre, stock, costo] of d.sistema?.filas || []) sis.set(norm(sku), { sku, nombre, stock, costo });
+  for (const [sku, nombre, stock, costo, fecha] of d.sistema?.filas || []) sis.set(norm(sku), { sku, nombre, stock, costo, fecha });
 
   const skus = new Map(), porClave = new Map(), porItem = new Map();
   const grupo = (k, sku) => { if (!skus.has(k)) { const s = sis.get(k); skus.set(k, { k, sku, nombre: s?.nombre || '', sis: s || null, ops: [], dias: new Array(31).fill(0), fact: new Array(31).fill(0), desde: 0 }); } return skus.get(k); };
@@ -40,6 +40,24 @@ export function armar(d) {
     if (porItem.get(o.id) === o) porItem.set(o.id, orig);
   }
   for (const [k, g] of skus) if (!g.ops.length) skus.delete(k);
+
+  // Panel CASIO: dos publicaciones del mismo SKU con la misma opción de pago (no sincronizadas) van en una línea.
+  // Se muestra la principal (activa, después la de menor número) y las otras quedan en "dups".
+  if (d.modo === 'casio') for (const g of skus.values()) {
+    const por = new Map();
+    for (const o of g.ops) { const k = `${o.cu}|${o.v || ''}`; por.set(k, [...(por.get(k) || []), o]); }
+    for (const l of por.values()) {
+      if (l.length < 2) continue;
+      l.sort((a, b) => (a.estado === 'activa' ? 0 : 1) - (b.estado === 'activa' ? 0 : 1) || String(a.id).localeCompare(String(b.id)));
+      const [p, ...resto] = l;
+      p.dups = resto;
+      for (const o of resto) {
+        g.ops.splice(g.ops.indexOf(o), 1);
+        for (const [c, x] of porClave) if (x === o) porClave.set(c, p);
+        for (const [c, x] of porItem) if (x === o) porItem.set(c, p);
+      }
+    }
+  }
 
   const total = { dias: new Array(31).fill(0), fact: new Array(31).fill(0) };
   const dueño = (clave) => porClave.get(clave) || porItem.get(clave.split(':')[0]);
@@ -106,6 +124,13 @@ export function pausadas(m, cfg, ignorados) {
   return { lista, ign };
 }
 
+// SKU del Excel sin ninguna publicación activa ni pausada (panel CASIO)
+export function sinPublicar(m) {
+  const pub = new Set(m.skus.filter((g) => g.ops.some((o) => o.estado === 'activa' || o.estado === 'pausada')).map((g) => g.k));
+  return [...m.sis.entries()].filter(([k]) => !pub.has(k)).map(([k, s]) => ({ k, ...s }))
+    .sort((a, b) => (b.stock || 0) - (a.stock || 0) || String(b.fecha || '').localeCompare(String(a.fecha || '')) || a.k.localeCompare(b.k));
+}
+export const vendidosHoy = (m) => m.skus.filter((g) => g.dias[0] > 0).sort((a, b) => b.dias[0] - a.dias[0] || b.fact[0] - a.fact[0]);
 export const porAgotarse = (m, cfg) => m.skus.filter((g) => g.u30 >= cfg.minVentas && g.diasStock != null && g.diasStock < cfg.diasStock).sort((a, b) => a.diasStock - b.diasStock || b.u30 - a.u30);
 export const masVendidos = (m) => m.skus.filter((g) => g.u30 > 0).sort((a, b) => b.u30 - a.u30 || b.f30 - a.f30);
 

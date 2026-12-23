@@ -206,6 +206,7 @@ input.hip { width: 100%; min-width: 0; padding: 5px 6px; font-size: 12.5px; }
 .aj-no { color: var(--bad); } .aj-si { color: var(--good); }
 .catl { color: var(--accent); }
 .catl a { color: inherit; }
+a.vml { display: block; color: var(--accent); font-weight: 600; font-size: 12px; }
 </style>
 <link rel="stylesheet" href="/nav.css">
 </head>
@@ -296,6 +297,7 @@ input.hip { width: 100%; min-width: 0; padding: 5px 6px; font-size: 12.5px; }
     <p><b>Sistema</b>: lo cargás vos desde tu sistema. <b>ML</b>: sale de Mercado Libre. <b>Calculado</b>: lo resuelve el panel. <b>Simulación</b>: lo escribís vos.</p>
     <p>Al precio de venta se le resta el IVA, los ingresos brutos, la comisión por venta, la comisión por cuotas y el envío. Ese resultado se divide por el costo de la mercadería en pesos (USD × tipo de cambio) y se resta 1: es el margen sobre el costo. Si queda $ 135 y la mercadería costó $ 100, el margen es 35%. Las dos comisiones se muestran sin IVA: la que informa Mercado Libre se divide por 1,21 (un 16% queda en 13,22%).</p>
     <p>Si un producto tiene varias opciones de venta, la línea principal muestra la opción activa que menos margen deja (si no hay ninguna activa, la pausada). Desplegala para ver todas y para escribir un precio hipotético.</p>
+    <p>“Ver en ML”, debajo del precio de venta, busca el título de la publicación en todo Mercado Libre, para ver a cuánto lo venden otros.</p>
     <p>Catálogo: si una publicación de catálogo está sincronizada con una tradicional de la planilla, van en la misma línea. Debajo del número de publicación dice “+ catálogo” y Ventas 30 d suma las dos. Si el precio o el estado de la de catálogo no coinciden, se aclara al lado.</p>
     <p>Filtros: el embudo de cada columna filtra por texto, estado, cuotas o un rango desde/hasta. Se combinan entre sí y miran cada opción de venta, salvo Ventas, que mira el total del producto.</p>
     <p>Precio hipotético: escribí un precio en cualquier fila y el margen hipotético se recalcula con las comisiones por venta y por cuotas de esa publicación, el mismo envío, el IVA y los ingresos brutos. Los precios que escribas quedan guardados en este navegador.</p>
@@ -659,6 +661,12 @@ input.hip { width: 100%; min-width: 0; padding: 5px 6px; font-size: 12.5px; }
     if (tipo === 'cuotas') out += '<span class="s2">' + (CUOTAS_TXT[r.cuotas] || 'cuotas sin dato') + '</span>';
     return out;
   }
+  // Busca el título de la publicación en todo Mercado Libre, para ver a cuánto lo venden otros.
+  function verMl(r) {
+    var t = String(r.nombre || '').trim(); if (!r.itemId || !t) return '';
+    var q = t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    return '<a class="vml" href="https://listado.mercadolibre.com.ar/' + encodeURIComponent(q) + '" target="_blank" rel="noopener" title="Buscar “' + esc(t) + '” en todo Mercado Libre">Ver en ML</a>';
+  }
   function listaLine(r) {
     if (!(r.precioLista > r.precio)) return '';
     return '<span class="s2">Promo · lista ' + m(r.precioLista) + ' (−' + Math.round((1 - r.precio / r.precioLista) * 100) + '%)</span>';
@@ -698,7 +706,7 @@ input.hip { width: 100%; min-width: 0; padding: 5px 6px; font-size: 12.5px; }
       '<td>' + comCell(c, 'venta') + '</td>' +
       '<td>' + comCell(c, 'cuotas') + '</td>' +
       '<td>' + envio + '</td>' +
-      '<td>' + m(r.precio) + listaLine(r) + '</td>' +
+      '<td>' + m(r.precio) + listaLine(r) + verMl(r) + '</td>' +
       '<td class="' + mc + '">' + (c.mpct != null ? pc(c.mpct) : NA) + '</td>' +
       '<td>' + hipInput + '</td>' +
       '<td class="mhip ' + mgClass(c.mhip) + '">' + mhipHtml(r, c.mhip, c.hip) + '</td>' +
@@ -741,7 +749,7 @@ input.hip { width: 100%; min-width: 0; padding: 5px 6px; font-size: 12.5px; }
         ? '<td>' + comCell(peor, 'venta') + '</td>' +
           '<td>' + comCell(peor, 'cuotas') + '</td>' +
           '<td>' + (peor.r.envio == null ? NA : m(peor.r.envio)) + '</td>' +
-          '<td>' + m(peor.r.precio) + listaLine(peor.r) + '</td>' +
+          '<td>' + m(peor.r.precio) + listaLine(peor.r) + verMl(peor.r) + '</td>' +
           '<td class="' + mgClass(peor.mpct) + '">' + (peor.mpct != null ? pc(peor.mpct) + '<span class="s2">el más bajo: ' + esc(opcionTxt(peor.r)) + '</span>' : NA) + '</td>'
         : '<td>' + NA + '</td><td>' + NA + '</td><td>' + NA + '</td><td>' + NA + '</td><td>' + NA + '</td>') +
       '<td>' + NA + '</td><td>' + NA + '</td></tr>';

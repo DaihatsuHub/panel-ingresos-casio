@@ -208,3 +208,18 @@ dialog .acc { justify-content: flex-end; }
 
 .catl { color: var(--accent); white-space: nowrap; }
 .catl a { color: inherit; }
+
+/* ---------- Ventana de aplicar precio ---------- */
+dialog .pre { width: 100%; } dialog .pre td { padding: 4px 0; border: 0; }
+.opts { display: grid; gap: 8px; max-height: 40vh; overflow: auto; }
+.opt { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; cursor: pointer; font-size: 13px; }
+.opt.off { opacity: .65; cursor: default; }
+.opt input { margin-top: 3px; }
+.ajustes { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+.ajustes p { margin: 0 0 6px; } .ajustes ul { margin: 0 0 8px; padding-left: 18px; } .ajustes li { margin-bottom: 6px; }
+.aj-ck { display: flex; gap: 6px; align-items: center; margin-top: 4px; font-weight: 600; }
+.aj-no, .bad { color: var(--bad); } .aj-si, .good { color: var(--good); } .warn { color: var(--warn); }
+#s-sp, #s-pa { grid-column: span 3; }
+
+.stk input[data-pr] { width: 88px; }
+.pr .s2 .catl { white-space: normal; }

@@ -36,6 +36,7 @@ http.createServer(async (req, res) => {
     refresh = `R${++nAcc}`; acceso = `A${nAcc}`;
     return json(res, 200, { access_token: acceso, refresh_token: refresh, user_id: U, expires_in: nAcc === 1 ? 60 : 10800 });
   }
+  if (p === '/__precio') { items.get(q.get('id')).price = Number(q.get('p')); return json(res, 200, {}); }
   if (p === '/__stats') return json(res, 200, stats);
   if (p === '/__pausar') { Object.assign(items.get(q.get('id')), { status: q.get('a') === '1' ? 'active' : 'paused', sub_status: q.get('a') === '1' ? [] : ['out_of_stock'] }); return json(res, 200, {}); }
   if (p === '/__vender') { venta(q.get('id'), { 0: Number(q.get('n')) }); return json(res, 200, {}); }
@@ -53,6 +54,7 @@ http.createServer(async (req, res) => {
   if (p === '/questions/search') return json(res, 200, { total: 3, questions: Number(q.get('offset')) ? [] : [{ item_id: 'MLA1', date_created: '2026-12-20T10:00:00.000-04:00' }, { item_id: 'MLA7', date_created: '2026-12-19T10:00:00.000-04:00' }, { item_id: 'MLA8', date_created: '2026-12-21T10:00:00.000-04:00' }] });
   if (p === '/post-purchase/v1/claims/search') { if (process.env.SIN_RECLAMOS) return json(res, 403, { message: 'forbidden' }); const c = orders.find((o) => o.order_items[0].item.id === 'MLA7').id, n = orders[0].id; return json(res, 200, { paging: { total: 2 }, data: [{ resource: 'order', resource_id: c }, { resource: 'order', resource_id: n }] }); }
   if ((m = p.match(/^\/items\/(\w+)\/visits\/time_window$/))) return json(res, 200, { results: Array.from({ length: 15 }, (_, i) => ({ date: `${dia(i)}T00:00:00Z`, total: m[1] === 'MLA9' ? (i < 8 ? 5 : 20) : 10 })) });
+  if (p.startsWith('/seller-promotions/items/')) return json(res, 200, []);
   if ((m = p.match(/^\/items\/(\w+)\/sale_price$/))) { const it = items.get(m[1]); return json(res, 200, { amount: it.price, regular_amount: null }); }
   if ((m = p.match(/^\/items\/(\w+)$/)) && req.method === 'PUT') {
     let raw = ''; for await (const c of req) raw += c; const b = JSON.parse(raw || '{}'), it = items.get(m[1]);
