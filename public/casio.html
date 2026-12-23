@@ -111,6 +111,13 @@ a.vml { color: var(--accent); font-weight: 600; }
 button.lnk { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); font-weight: 600; cursor: pointer; text-decoration: underline; }
 .avisos { border-left: 4px solid #d97706; background: #fff7ed; padding: 8px 12px; margin: 10px 0; }
 .avisos p { margin: 4px 0; }
+.masiva { max-height: 55vh; overflow: auto; border: 1px solid #e5e7eb; border-radius: 8px; margin: 10px 0; }
+.masiva table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.masiva th, .masiva td { padding: 5px 8px; border-bottom: 1px solid #eef0f3; text-align: left; vertical-align: top; }
+.masiva th { position: sticky; top: 0; background: #f8fafc; }
+.masiva td.n { text-align: right; white-space: nowrap; }
+.masiva tr.af td { background: #fff7ed; }
+.masiva tr.er td { color: #6b7280; }
 .pill { display: inline-block; font-size: 11.5px; font-weight: 600; border-radius: 4px; padding: 1px 7px; }
 .pill.good { color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); }
 .pill.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); }
@@ -132,6 +139,9 @@ select.colf { margin-top: 4px; font: 500 12px var(--font-body); background: var(
 
 dialog { max-width: 560px; width: calc(100% - 32px); border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); padding: 20px; font-family: var(--font-body); }
 dialog.wide { max-width: 860px; }
+dialog.xl { max-width: 1180px; }
+.masiva td:last-child { min-width: 280px; white-space: normal; }
+.masiva .bad, .masiva .good { margin: 0; font-size: 13px; }
 dialog::backdrop { background: rgba(0, 0, 0, .45); }
 dialog h3 { margin: 0 0 10px; font-size: 16px; }
 dialog table { width: 100%; min-width: 0; border-collapse: collapse; margin: 8px 0 12px; font-size: 13px; }
@@ -251,6 +261,7 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
   <div class="bar">
     <div class="chips" id="chips" role="group" aria-label="Filtrar"></div>
     <input class="search" id="q" type="search" placeholder="Buscar modelo o publicación" aria-label="Buscar por modelo o publicación">
+    <button type="button" class="btn" id="btnListaXls" title="Subí un Excel con SKU y precios de lista nuevos">Precios de lista con Excel</button>
     <button type="button" class="btn" id="btnXls" title="Baja lo que se ve en la planilla, con el filtro y la búsqueda aplicados">Descargar Excel</button>
   </div>
   <div class="stockbar" id="stockbar">
@@ -760,8 +771,8 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
 
   /* ---------- Ventana de diálogo ---------- */
   var applying = null, stockJob = null;
-  function dlg(title, html, wide) { $('dlgTitle').textContent = title; $('dlgBody').innerHTML = html; var d = $('dlg'); d.className = wide ? 'wide' : ''; if (!d.open) d.showModal(); }
-  function closeDlg() { var d = $('dlg'); if (d.open) d.close(); applying = null; listaJob = null; if (stockJob && !stockJob.running) stockJob = null; }
+  function dlg(title, html, wide) { $('dlgTitle').textContent = title; $('dlgBody').innerHTML = html; var d = $('dlg'); d.className = wide === 'xl' ? 'wide xl' : wide ? 'wide' : ''; if (!d.open) d.showModal(); }
+  function closeDlg() { if (masiva && masiva.corriendo) return; var d = $('dlg'); if (d.open) d.close(); applying = null; listaJob = null; masiva = null; if (stockJob && !stockJob.running) stockJob = null; }
   var CLOSE = '<div class="row"><button type="button" class="btn" data-close="1">Cerrar</button></div>';
 
   /* ---------- Enviar stock a Mercado Libre ---------- */
@@ -901,11 +912,15 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
     else if (e.target.closest('[data-apply-dup]')) { var bd = e.target.closest('[data-apply-dup]'); startApply(bd.getAttribute('data-of'), bd.getAttribute('data-apply-dup'), Number(bd.getAttribute('data-price'))); }
     else if (e.target.closest('[data-stock-go]')) runStock();
     else if (e.target.closest('[data-lista-rev]')) revisarLista();
+    else if (e.target.closest('[data-mv-plantilla]')) plantillaMasiva();
+    else if (e.target.closest('[data-mv-go]')) aplicarMasiva();
+    else if (e.target.closest('[data-mv-res]')) resultadoMasiva();
+    else if (e.target.closest('[data-mv-stop]')) { if (masiva) masiva.parar = true; }
     else if (e.target.closest('[data-lista-go]')) aplicarLista(e.target.closest('[data-lista-go]').getAttribute('data-lista-go') === 'forzar');
     else if (e.target.closest('[data-map-go]')) confirmImport();
   });
   $('dlg').addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'listaNueva') { e.preventDefault(); revisarLista(); } });
-  $('dlg').addEventListener('cancel', function (e) { if (stockJob && stockJob.running) { e.preventDefault(); return; } applying = null; listaJob = null; stockJob = null; });
+  $('dlg').addEventListener('cancel', function (e) { if ((stockJob && stockJob.running) || (masiva && masiva.corriendo)) { e.preventDefault(); return; } applying = null; listaJob = null; masiva = null; stockJob = null; });
 
   /* ---------- Precio de lista (el precio final no cambia) ---------- */
   var listaJob = null;
@@ -968,6 +983,170 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
       render(); return;
     }
     dlg('Cambiar precio de lista', '<p class="bad">' + esc(j.motivo || j.error || 'No se pudo cambiar.') + '</p>' + CLOSE);
+  }
+
+  /* ---------- Precios de lista masivos con Excel ---------- */
+  var masiva = null;
+  var MV_T = 'Cambiar precios de lista con Excel';
+  function esCuotas(r) { return r.cuotas != null && String(r.cuotas) !== '0'; }
+  function pubsCasio() { // todas las publicaciones de Mercado Libre de los SKU del archivo, sin agrupar
+    return (state.ml || []).filter(function (r) { return r.sku && r.itemId && ['activa', 'pausada'].indexOf(r.estado) > -1; });
+  }
+  function abrirMasiva() {
+    if (mode !== 'live') { msg('importMsg', 'Para cambiar precios hay que estar conectado con Mercado Libre.', 'xl'); return; }
+    masiva = { filas: [] };
+    dlg(MV_T, '<p>Subí un Excel con tres columnas:</p>' +
+      '<ul><li><b>SKU</b></li><li><b>Precio lista 1 pago</b>: para las publicaciones sin cuotas.</li><li><b>Precio lista cuotas</b>: para las publicaciones en cuotas.</li></ul>' +
+      '<p>Si una celda de precio queda vacía, esas publicaciones no se tocan. El precio final que paga el comprador no cambia: si algún precio afecta una promoción, te lo marco antes y queda sin tildar.</p>' +
+      '<p>Lo más fácil es bajar la plantilla con tus precios de lista actuales, cambiar los que quieras y subirla.</p>' +
+      '<div class="row" style="justify-content:flex-start"><button type="button" class="btn" data-mv-plantilla="1">Bajar plantilla con mis precios actuales</button>' +
+      '<label class="btn primary" for="fileMasiva">Subir Excel<input class="file" type="file" id="fileMasiva" accept=".xlsx,.xls,.csv,.txt"></label></div>' +
+      '<p class="msg" id="mvMsg"></p>' + CLOSE, 'xl');
+  }
+  function listaDe(r) { return r.precioLista > r.precio ? r.precioLista : r.precio; }
+  async function plantillaMasiva() {
+    var X; try { X = await loadXlsx(); } catch (e) { msg('mvMsg', e.message, 'xl'); return; }
+    var por = {};
+    pubsCasio().forEach(function (r) {
+      var k = K(r.sku), o = por[k] = por[k] || { sku: r.sku, nombre: (state.sys[k] && state.sys[k].nombre) || r.nombre || '', p1: null, pc: null };
+      if (esCuotas(r)) { if (o.pc == null) o.pc = listaDe(r); } else if (o.p1 == null) o.p1 = listaDe(r);
+    });
+    var filas = Object.keys(por).sort().map(function (k) { var o = por[k]; return [o.sku, o.nombre, o.p1, o.pc]; });
+    var ws = X.utils.aoa_to_sheet([['SKU', 'Nombre', 'Precio lista 1 pago', 'Precio lista cuotas']].concat(filas));
+    ws['!cols'] = [{ wch: 16 }, { wch: 40 }, { wch: 20 }, { wch: 20 }];
+    var wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Precios de lista');
+    X.writeFile(wb, 'Plantilla precios de lista Casio.xlsx');
+  }
+  function precioCelda(v) {
+    if (v == null || v === '') return null;
+    if (typeof v === 'number') return isFinite(v) && v > 0 ? Math.round(v) : NaN;
+    var t = String(v).replace(/[$\s]/g, '').replace(/^ARS/i, '');
+    if (!t) return null;
+    if (t.indexOf(',') > -1 && t.indexOf('.') > -1) t = t.replace(/\./g, '').replace(',', '.');
+    else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+    else if (/^\d{1,3}(,\d{3})+$/.test(t)) t = t.replace(/,/g, '');
+    else t = t.replace(',', '.');
+    var n = Number(t); return isFinite(n) && n > 0 ? Math.round(n) : NaN;
+  }
+  async function leerMasiva(f) {
+    if (!f) return;
+    msg('mvMsg', 'Leyendo “' + f.name + '”…', false);
+    var table;
+    try {
+      if (/\.xlsx?$/i.test(f.name)) { var X = await loadXlsx(), wb = X.read(await f.arrayBuffer(), { type: 'array' }); table = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' }); }
+      else table = csvTable(await f.text());
+    } catch (e) { msg('mvMsg', 'No se pudo leer el archivo: ' + e.message, 'xl'); return; }
+    var hi = -1, cs = -1, c1 = -1, cc = -1;
+    for (var i = 0; i < Math.min(table.length, 10) && hi < 0; i++) {
+      var h = (table[i] || []).map(norm);
+      cs = h.findIndex(function (x) { return /^(sku|codigo|cod|modelo)\b/.test(x); });
+      c1 = h.findIndex(function (x) { return /1 pago|un pago|sin cuotas|contado/.test(x); });
+      cc = h.findIndex(function (x, j) { return j !== c1 && /cuota/.test(x) && !/sin cuotas/.test(x); });
+      if (cs > -1 && (c1 > -1 || cc > -1)) hi = i;
+    }
+    if (hi < 0) { msg('mvMsg', 'No encontré las columnas. La primera fila tiene que decir SKU, Precio lista 1 pago y Precio lista cuotas (podés bajar la plantilla).', 'xl'); return; }
+    var pubs = pubsCasio(), filas = [], sinSku = [], malos = [];
+    table.slice(hi + 1).forEach(function (row, n) {
+      var sku = K(row[cs]); if (!sku) return;
+      var p1 = c1 > -1 ? precioCelda(row[c1]) : null, pcu = cc > -1 ? precioCelda(row[cc]) : null;
+      if (isNaN(p1) || isNaN(pcu)) { malos.push(sku + ' (fila ' + (hi + n + 2) + ')'); return; }
+      if (p1 == null && pcu == null) return;
+      var del = pubs.filter(function (r) { return K(r.sku) === sku; });
+      if (!del.length) { sinSku.push(sku); return; }
+      del.forEach(function (r) {
+        var nueva = esCuotas(r) ? pcu : p1; if (nueva == null) return;
+        var f0 = { key: r.key, itemId: r.itemId, sku: r.sku, opcion: esCuotas(r) ? (CUOTAS_TXT[r.cuotas] || 'cuotas') : '1 pago', catalogo: !!r.catalogo, nueva: nueva, actual: listaDe(r), final: r.precio };
+        if (Math.abs(nueva - f0.actual) < 1) return; // ya está
+        if (String(r.key).indexOf(':') > -1) { f0.estado = 'error'; f0.motivo = 'Tiene variaciones: se cambia desde Mercado Libre.'; }
+        filas.push(f0);
+      });
+    });
+    if (!filas.length) { msg('mvMsg', 'No hay precios para cambiar' + (sinSku.length ? ' (no encontré publicaciones de: ' + sinSku.slice(0, 8).join(', ') + (sinSku.length > 8 ? '…' : '') + ')' : '') + '. Los que ya tienen ese precio de lista no se cuentan.', 'xl'); return; }
+    masiva = { filas: filas, sinSku: sinSku, malos: malos, corriendo: true, parar: false };
+    await revisarMasiva();
+  }
+  async function pool(items, n, fn) {
+    var i = 0;
+    async function w() { while (i < items.length && !(masiva && masiva.parar)) { var x = items[i++]; await fn(x); } }
+    await Promise.all(Array.from({ length: Math.min(n, items.length) }, w));
+  }
+  function fmtLinea(f, conCheck) {
+    var cls = f.estado === 'error' ? 'er' : f.afecta ? 'af' : '';
+    var est = f.estado === 'error' ? '<span class="bad">' + esc(f.motivo || 'Error') + '</span>'
+      : f.estado === 'hecho' ? '<span class="good">Listo' + (f.finalNuevo != null && Math.abs(f.finalNuevo - f.final) > 1 ? ': precio final ' + m(f.finalNuevo) : '') + '</span>'
+      : f.estado === 'falló' ? '<span class="bad">' + esc(f.motivo || 'No se pudo') + '</span>'
+      : f.afecta ? '<b>Afecta promociones:</b> ' + esc((f.avisos || []).join(' '))
+      : f.estado === 'revisando' ? 'Revisando…' : esc((f.notas || []).join(' ')) || 'No afecta promociones';
+    var fin = f.afecta && f.finalEst != null && Math.abs(f.finalEst - f.final) > 0.5 ? m(f.final) + ' → <b class="bad">' + m(f.finalEst) + '</b>' : m(f.final);
+    return '<tr class="' + cls + '">' + (conCheck ? '<td><input type="checkbox" data-mv="' + esc(f.key) + '"' + (f.estado === 'error' ? ' disabled' : f.afecta ? '' : ' checked') + ' aria-label="Aplicar ' + esc(f.itemId) + '"></td>' : '') +
+      '<td>' + esc(f.sku) + '</td><td>' + esc(f.itemId) + (f.catalogo ? ' <small>(catálogo)</small>' : '') + '</td><td>' + esc(f.opcion) + '</td>' +
+      '<td class="n">' + m(f.actual) + '</td><td class="n"><b>' + m(f.nueva) + '</b></td><td class="n">' + (f.nueva > f.actual ? '+' : '') + pc(f.nueva / f.actual - 1) + '</td><td class="n">' + fin + '</td><td>' + est + '</td></tr>';
+  }
+  function tablaMasiva(conCheck) {
+    return '<div class="masiva"><table><thead><tr>' + (conCheck ? '<th><input type="checkbox" id="mvTodas" aria-label="Tildar todas"></th>' : '') +
+      '<th>SKU</th><th>Publicación</th><th>Opción</th><th>Lista actual</th><th>Lista nueva</th><th>Dif.</th><th>Precio final</th><th>Qué pasa</th></tr></thead><tbody>' +
+      masiva.filas.map(function (f) { return fmtLinea(f, conCheck); }).join('') + '</tbody></table></div>';
+  }
+  function extrasMasiva() {
+    var a = masiva, s = '';
+    if (a.sinSku && a.sinSku.length) s += '<p class="warn">Sin publicaciones en Mercado Libre: ' + esc(a.sinSku.slice(0, 15).join(', ')) + (a.sinSku.length > 15 ? ' y ' + (a.sinSku.length - 15) + ' más' : '') + '.</p>';
+    if (a.malos && a.malos.length) s += '<p class="warn">Precios que no pude leer: ' + esc(a.malos.slice(0, 15).join(', ')) + '.</p>';
+    return s;
+  }
+  async function revisarMasiva() {
+    var a = masiva, hechos = 0, pend = a.filas.filter(function (f) { return f.estado !== 'error'; });
+    var pinta = function () { if (masiva !== a) return; dlg(MV_T, '<p>Revisando las promociones en Mercado Libre: ' + hechos + ' de ' + pend.length + '…</p><div class="row"><button type="button" class="btn" data-mv-stop="1">Frenar</button></div>', 'xl'); };
+    pinta();
+    await pool(pend, 3, async function (f) {
+      var j; try { j = await postJson('/api/apply-price', { itemId: f.itemId, price: f.nueva, mode: 'lista-preview' }); } catch (e) { j = { error: 'No se pudo conectar con el panel.' }; }
+      if (j.error || !j.ok) { f.estado = 'error'; f.motivo = j.error || j.motivo; }
+      else { f.estado = 'listo'; f.actual = j.listaActual; f.final = j.precioFinal; f.afecta = j.afecta; f.avisos = j.avisos; f.notas = j.notas; f.finalEst = j.finalEstimado; }
+      hechos++; pinta();
+    });
+    if (masiva !== a) return;
+    a.corriendo = false;
+    a.filas.forEach(function (f) { if (!f.estado) { f.estado = 'error'; f.motivo = 'No se revisó (frenado).'; } });
+    var af = a.filas.filter(function (f) { return f.afecta && f.estado === 'listo'; }).length;
+    dlg(MV_T, '<p><b>' + a.filas.length + '</b> publicaciones para cambiar. ' + (af ? '<span class="bad"><b>' + af + '</b> afectan promociones: quedan sin tildar; tildalas solo si querés cambiarlas igual.</span>' : 'Ninguna afecta promociones.') + '</p>' +
+      extrasMasiva() + tablaMasiva(true) +
+      '<div class="row"><button type="button" class="btn" data-close="1">Cancelar</button><button type="button" class="btn primary" data-mv-go="1" id="mvGo">Cambiar las tildadas</button></div>', 'xl');
+    contarMasiva();
+  }
+  function contarMasiva() {
+    var n = $('dlgBody').querySelectorAll('input[data-mv]:checked').length, b = $('mvGo');
+    if (b) { b.textContent = 'Cambiar ' + n + (n === 1 ? ' tildada' : ' tildadas'); b.disabled = !n; }
+  }
+  async function aplicarMasiva() {
+    var a = masiva; if (!a) return;
+    var sel = {}; Array.prototype.forEach.call($('dlgBody').querySelectorAll('input[data-mv]:checked'), function (x) { sel[x.getAttribute('data-mv')] = 1; });
+    var lista = a.filas.filter(function (f) { return sel[f.key]; });
+    if (!lista.length) return;
+    a.filas = lista; a.corriendo = true; a.parar = false;
+    var hechos = 0;
+    var pinta = function () { if (masiva !== a) return; dlg(MV_T, '<p>Cambiando precios de lista en Mercado Libre: ' + hechos + ' de ' + lista.length + '… no cierres esta ventana.</p><div class="row"><button type="button" class="btn" data-mv-stop="1">Frenar</button></div>', 'xl'); };
+    pinta();
+    await pool(lista, 2, async function (f) {
+      var j; try { j = await postJson('/api/apply-price', { itemId: f.itemId, price: f.nueva, mode: 'lista-apply', confirm: true, forzar: !!f.afecta, expectedLista: f.actual, expectedFinal: f.final }); }
+      catch (e) { j = { error: 'No se pudo conectar con el panel.' }; }
+      if (j.ok && j.aplicado) {
+        f.estado = 'hecho'; f.finalNuevo = j.precioFinalNuevo;
+        var rr = state.ml.filter(function (x) { return x.key === f.key; })[0];
+        if (rr) { if (j.precioFinalNuevo != null) rr.precio = j.precioFinalNuevo; rr.precioLista = f.nueva > rr.precio ? f.nueva : null; rr.promo = f.nueva > rr.precio; }
+      } else { f.estado = 'falló'; f.motivo = j.motivo || j.error || 'No se pudo.'; }
+      hechos++; pinta();
+    });
+    a.filas.forEach(function (f) { if (f.estado === 'listo') { f.estado = 'falló'; f.motivo = 'No se cambió (frenado).'; } });
+    a.corriendo = false; saveLocal(); render();
+    var ok = lista.filter(function (f) { return f.estado === 'hecho'; }).length;
+    dlg(MV_T, '<p class="' + (ok === lista.length ? 'good' : 'warn') + '">Se cambiaron <b>' + ok + '</b> de ' + lista.length + ' precios de lista.</p>' + tablaMasiva(false) +
+      '<div class="row"><button type="button" class="btn" data-mv-res="1">Descargar resultado en Excel</button><button type="button" class="btn primary" data-close="1">Cerrar</button></div>', 'xl');
+  }
+  async function resultadoMasiva() {
+    var X; try { X = await loadXlsx(); } catch (e) { return; }
+    var filas = masiva.filas.map(function (f) { return [f.sku, f.itemId, f.opcion, f.actual, f.nueva, f.final, f.finalNuevo == null ? null : f.finalNuevo, f.estado === 'hecho' ? 'Cambiado' : 'No cambiado', f.estado === 'hecho' ? '' : f.motivo || '']; });
+    var ws = X.utils.aoa_to_sheet([['SKU', 'Publicación', 'Opción', 'Lista anterior', 'Lista nueva', 'Precio final antes', 'Precio final después', 'Resultado', 'Motivo']].concat(filas));
+    var wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Resultado');
+    X.writeFile(wb, 'Resultado precios de lista Casio.xlsx');
   }
 
   /* ---------- Descargar la planilla en Excel ---------- */
@@ -1231,6 +1410,12 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
     if (d.settings) { ['tc', 'iva', 'iibb', 'min'].forEach(function (k) { if (typeof d.settings[k] === 'number') state.set[k] = d.settings[k]; }); showSettings(); }
   }
   $('btnXls').addEventListener('click', descargarExcel);
+  $('btnListaXls').addEventListener('click', abrirMasiva);
+  $('dlg').addEventListener('change', function (e) {
+    if (e.target.id === 'fileMasiva') leerMasiva(e.target.files && e.target.files[0]);
+    else if (e.target.id === 'mvTodas') { Array.prototype.forEach.call($('dlgBody').querySelectorAll('input[data-mv]:not(:disabled)'), function (x) { x.checked = e.target.checked; }); contarMasiva(); }
+    else if (e.target.hasAttribute && e.target.hasAttribute('data-mv')) contarMasiva();
+  });
   $('btnSync').addEventListener('click', async function () {
     if (state.syncing) return;
     var skus = visibleSkus();

@@ -146,4 +146,5 @@ npm run dev     # panel local en http://localhost:3000 (sin base de datos real)
   - sin promoción, si la lista sube se crea un descuento propio (14 días) para que el precio final no cambie;
   - si el cambio elimina una promoción, achica el descuento de una campaña, deja un descuento propio fuera del 5%–80% o cambia el precio final, **avisa y ofrece "No cambiarlo"**; solo se aplica con "Cambiarlo igual".
   - Si Mercado Libre no deja cambiar el precio con un descuento propio vigente, se saca, se cambia la lista y se vuelve a crear al mismo precio final. Con una campaña vigente que lo impida, no se cambia nada.
+- **Precios de lista con Excel**: columnas SKU, "Precio lista 1 pago" y "Precio lista cuotas" (celda vacía = no se toca). Se puede bajar una plantilla con los precios actuales. Antes de aplicar muestra una vista previa por publicación (incluye las duplicadas y las de catálogo del SKU); las que afectan promociones quedan sin tildar. Al final muestra el resultado y lo deja bajar en Excel.
 - **Descargar Excel**: baja la planilla tal como se ve (filtro y búsqueda aplicados), una línea por publicación.
