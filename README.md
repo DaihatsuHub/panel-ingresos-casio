@@ -138,3 +138,12 @@ npm run dev     # panel local en http://localhost:3000 (sin base de datos real)
 - `api/`: funciones del servidor: `session`, `ml-login`, `ml-callback`, `data`, `sync`, `system` (archivo del sistema), `settings` (tipo de cambio e impuestos), `update-stock`, `apply-price`.
 - `lib/`: acceso a Mercado Libre, actualización por etapas, stock, promociones, sesión y almacenamiento.
 - `dev/`: Mercado Libre simulado y pruebas.
+
+## Ingreso Casio: precio de lista y Excel
+
+- **Cambiar lista** (debajo del precio de venta): cambia el precio de lista (el tachado) sin tocar el precio final. Antes de aplicar, el panel revisa las promociones:
+  - con una promoción vigente, el precio final sigue igual y el descuento se recalcula;
+  - sin promoción, si la lista sube se crea un descuento propio (14 días) para que el precio final no cambie;
+  - si el cambio elimina una promoción, achica el descuento de una campaña, deja un descuento propio fuera del 5%–80% o cambia el precio final, **avisa y ofrece "No cambiarlo"**; solo se aplica con "Cambiarlo igual".
+  - Si Mercado Libre no deja cambiar el precio con un descuento propio vigente, se saca, se cambia la lista y se vuelve a crear al mismo precio final. Con una campaña vigente que lo impida, no se cambia nada.
+- **Descargar Excel**: baja la planilla tal como se ve (filtro y búsqueda aplicados), una línea por publicación.
