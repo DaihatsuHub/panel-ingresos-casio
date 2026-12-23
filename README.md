@@ -2,7 +2,7 @@
 
 Una sola página con una contraseña y una conexión con Mercado Libre. El menú de arriba tiene dos grupos: **Panel principal** (al pasar el cursor, **Márgenes**) y **CASIO** (al pasar el cursor, **Ingreso Casio**). En pantallas táctiles el desplegable se abre con la flechita.
 
-**Panel CASIO** (`/panel-casio.html`): el mismo formato que el principal, pero solo con las publicaciones de los SKU del Excel de Ingreso Casio, y con el stock y el costo de ese Excel. Usa los mismos datos de Mercado Libre que el principal ("Actualizar todo" sirve para los dos) y tiene sus propios productos ignorados.
+**Panel CASIO** (`/panel-casio.html`): en lugar de Pausadas con stock muestra **Sin publicar** (SKU del Excel de Ingreso Casio sin publicación activa ni pausada). Dos publicaciones del mismo SKU con la misma opción de pago, no sincronizadas, van en una línea (también en Ingreso Casio, donde al enviar stock se elige a cuál). En el resto, el mismo formato que el principal, pero solo con las publicaciones de los SKU del Excel de Ingreso Casio, y con el stock y el costo de ese Excel. Usa los mismos datos de Mercado Libre que el principal ("Actualizar todo" sirve para los dos) y tiene sus propios productos ignorados.
 
 
 

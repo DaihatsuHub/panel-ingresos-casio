@@ -93,6 +93,12 @@ try {
   assert.deepEqual([sk.ok, sk.nuevo, sk.estado], [true, 5, 'active']);
   await j('/api/panel', { accion: 'refrescar', ids: ['MLA6'] });
   ({ d, g } = await armado()); assert.ok(!d.pausadas.MLA6); assert.deepEqual([g('FAN-1').ops[0].estado, g('FAN-1').ops[0].st], ['activa', 5]);
+  assert.deepEqual(C.vendidosHoy(C.armar(d)).map((x) => [x.k, x.dias[0]]), [['AUR-1', 3], ['MAL-1', 1]]);
+  // Después de cambiar un precio, "refrescar" vuelve a leer precio y comisión
+  await fetch(`${ML}/__precio?id=MLA2&p=60000`);
+  await j('/api/panel', { accion: 'refrescar', ids: ['MLA2'] });
+  ({ g } = await armado()); assert.equal(g('AUR-1').ops.find((o) => o.id === 'MLA2').p, 60000);
+  ok('vendidos hoy y precio releído después de un cambio');
   ok('stock cambiado desde el panel: la publicación se reactiva y la fila se actualiza sin "Actualizar todo"');
   await sync(); assert.equal((await armado()).d.pausadas.MLA1.t, vivo.pausadas.MLA1.t);
   ok('la fecha de pausa se conserva en la actualización siguiente');
@@ -110,7 +116,7 @@ try {
   await call('/api/margenes', null, 'GET');
   await fetch(`${ML}/__vender?id=MLA2&n=0`);
   const ra = await j('/api/margenes', { refrescar: ['MLA2'] });
-  assert.deepEqual(ra.rows.map((x) => [x.itemId, x.ventas, x.precio]), [['MLA2', 33, 54000]]);
+  assert.deepEqual(ra.rows.map((x) => [x.itemId, x.ventas, x.precio]), [['MLA2', 33, 60000]]);
   assert.equal((await j('/api/margenes')).rows.length, 3);
   await corre('/api/margenes', ['AUR-1', 'REM-M', 'MOC-1']); // REM-M está en una variación; MOC-1 está pausada
   const dm2 = await j('/api/margenes');
@@ -124,15 +130,19 @@ try {
   // Panel CASIO: solo los SKU del Excel de Ingreso Casio, con su stock y su costo
   const dcas = await j('/api/panel?modo=casio'), mc = C.armar(dcas); C.margenes(mc, cfg);
   assert.deepEqual(mc.skus.map((x) => x.k), ['CAS-F91']);
-  assert.deepEqual([mc.skus[0].sis.stock, mc.skus[0].sis.costo, mc.skus[0].ops.map((o) => o.id).sort()], [9, 12, ['MLA11', 'MLA7']]);
+  // MLA7 y MLA11: mismo SKU y misma opción de pago, sin sincronizar -> una sola línea (la activa adelante)
+  assert.deepEqual([mc.skus[0].sis.stock, mc.skus[0].sis.costo, mc.skus[0].ops.map((o) => [o.id, (o.dups || []).map((x) => x.id), o.u30])], [9, 12, [['MLA11', ['MLA7'], 63]]]);
   assert.equal(dcas.ventas.every((v) => ['MLA7', 'MLA11'].includes(v[0].split(':')[0])), true);
   assert.equal(dcas.pedidos[3], 50); // las 50 del F-91W; nada de otros productos
-  const pc = C.pausadas(mc, cfg, dcas.ignorados); assert.deepEqual(pc.lista.map((x) => x.g.k), ['CAS-F91']); // MLA7 pausada, hay stock
   await j('/api/panel', { accion: 'ignorar', sku: 'CAS-F91', modo: 'casio' });
   assert.ok((await j('/api/panel?modo=casio')).ignorados['CAS-F91']); assert.ok(!(await j('/api/panel')).ignorados['CAS-F91']);
   await j('/api/system', { fileName: 'casio2.xlsx', rows: [{ sku: 'CAS-F91', nombre: 'F-91W', fecha: '2026-12-15', stock: 20, ingreso: 11, costo: 12 }] });
   assert.deepEqual((await j('/api/panel?modo=casio')).ignorados['CAS-F91'].ahora, 20);
   const dpr = await j('/api/panel'); assert.ok(!C.armar(dpr).skus.some((x) => x.k === 'CAS-F91')); assert.ok(dpr.ventas.every((v) => !['MLA7', 'MLA11'].includes(v[0].split(':')[0])));
+  await j('/api/system', { fileName: 'casio3.xlsx', rows: [{ sku: 'CAS-F91', nombre: 'F-91W', fecha: '2026-12-15', stock: 20, ingreso: 11, costo: 12 }, { sku: 'CAS-NUEVO', nombre: 'Casio nuevo', fecha: '2026-12-20', stock: 4, ingreso: 4, costo: 30 }, { sku: 'CAS-CERO', nombre: 'Casio sin stock', fecha: '2026-12-01', stock: 0, ingreso: 0, costo: 10 }] });
+  const sp = C.sinPublicar(C.armar(await j('/api/panel?modo=casio')));
+  assert.deepEqual(sp.map((x) => [x.sku, x.stock, x.fecha]), [['CAS-NUEVO', 4, '2026-12-20'], ['CAS-CERO', 0, '2026-12-01']]);
+  ok('panel CASIO: Sin publicar lista los SKU del Excel sin publicación, primero los de más stock');
   ok('panel CASIO: solo los SKU de Ingreso Casio, con su stock, costo, ventas e ignorados propios; el principal sigue sin Casio');
 
   const X = [['Listado de stock'], [], ['Código', 'Descripción', 'Stock', 'Costo USD'], ['A1', 'x', '1.234', 'U$S 5,65'], ['a1 ', '', 6, ''], ['Total', '', '', ''], ['007', 'y', 2, 1.5]];

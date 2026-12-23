@@ -167,6 +167,7 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
 .ajustes ul { margin: 0 0 8px; padding-left: 18px; } .ajustes li { margin-bottom: 6px; }
 .aj-ck { display: flex; gap: 6px; align-items: center; margin-top: 4px; font-weight: 600; }
 .aj-no { color: var(--bad); } .aj-si { color: var(--good); }
+.s2.otra { color: var(--warn); }
 </style>
 <link rel="stylesheet" href="/nav.css">
 </head>
@@ -388,17 +389,19 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
       if (!o) return;
       (cats[o] = cats[o] || []).push(p); unidas[p.key] = 1;
     });
+    // Mismo SKU y misma opción de pago: una sola línea. Se muestra la activa (y la de menor número).
     var groups = [];
     pubs.filter(function (p) { return !unidas[p.key]; }).forEach(function (p) {
-      var sig = [p.precio, p.precioLista || '', p.cuotas, p.pctCuotas, p.stockMl, p.estado].join('|');
+      var sig = String(p.cuotas) + '|' + (String(p.key).indexOf(':') > -1 ? 'var' : '');
       var g = groups.filter(function (x) { return x.sig === sig; })[0];
       if (g) g.items.push(p); else groups.push({ sig: sig, items: [p] });
     });
+    var tw = function (x, sinc) { return { key: x.key, itemId: x.itemId, url: x.url, catalogo: x.catalogo, precio: x.precio, estado: x.estado, stockMl: x.stockMl, sinc: sinc }; };
     return groups.map(function (g) {
-      var it = g.items.slice().sort(function (a, b) { return (a.catalogo ? 1 : 0) - (b.catalogo ? 1 : 0) || String(a.key).localeCompare(String(b.key)); });
-      var extra = [];
-      it.forEach(function (x) { extra = extra.concat(cats[x.key] || []); });
-      return Object.assign({}, it[0], { twins: it.slice(1).concat(extra).map(function (x) { return { key: x.key, itemId: x.itemId, url: x.url, catalogo: x.catalogo, precio: x.precio, estado: x.estado }; }) });
+      var it = g.items.slice().sort(function (a, b) { return (a.estado === 'activa' ? 0 : 1) - (b.estado === 'activa' ? 0 : 1) || (a.catalogo ? 1 : 0) - (b.catalogo ? 1 : 0) || String(a.key).localeCompare(String(b.key)); });
+      var twins = [];
+      it.forEach(function (x, i) { if (i) twins.push(tw(x, false)); (cats[x.key] || []).forEach(function (c) { twins.push(tw(c, true)); }); });
+      return Object.assign({}, it[0], { twins: twins });
     });
   }
   function pubLink(r) { return r.url && /^https:\/\//.test(r.url) ? '<a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.itemId) + '</a>' : esc(r.itemId); }
@@ -408,6 +411,11 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
       var dif = (x.precio && r.precio && Math.abs(x.precio - r.precio) > 1 ? ' a ' + m(x.precio) : '') + (x.estado && x.estado !== r.estado ? ' ' + esc(x.estado) : '');
       return pubLink(x) + (x.catalogo ? ' (catálogo' + (dif ? ',' + dif : '') + ')' : dif ? ' (' + dif.trim() + ')' : '');
     });
+    var otras = (r.twins || []).filter(function (x) { return !x.sinc; }), sinc = (r.twins || []).filter(function (x) { return x.sinc; });
+    if (otras.length) {
+      var ts = function (l) { return l.map(function (x) { var dif = (x.precio && r.precio && Math.abs(x.precio - r.precio) > 1 ? ', a ' + m(x.precio) : '') + (x.estado && x.estado !== r.estado ? ', ' + esc(x.estado) : ''); return pubLink(x) + ' (stock ' + nn(x.stockMl) + dif + ')'; }).join(', '); };
+      return '<span class="s2">' + pubLink(r) + (sinc.length ? ' · sincronizada con ' + ts(sinc).replace(/ \(stock [^)]*\)/g, ' (catálogo)') : '') + '</span><span class="s2 otra" title="Otra publicación del mismo SKU y la misma opción de pago, no sincronizada">+ también publicado en ' + ts(otras) + '</span>';
+    }
     return '<span class="s2">' + pubLink(r) + (r.catalogo ? ' (catálogo)' : '') + (t.length ? ' · sincronizada con ' + t.join(', ') : '') + '</span>';
   }
 
@@ -766,7 +774,13 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
     dlg('Enviar stock a Mercado Libre',
       '<p>Se va a cambiar el stock de <b>' + list.length + '</b> publicaci' + (list.length > 1 ? 'ones' : 'ón') + ':</p>' +
       '<div class="scroll"><table><tr><th>Modelo</th><th>Publicación</th><th style="text-align:right">Stock ahora</th><th style="text-align:right">Stock nuevo</th></tr>' +
-      list.map(function (c) { return '<tr><td>' + esc(c.r.sku) + '</td><td>' + esc(c.r.itemId) + (c.r.key.indexOf(':') > -1 ? ' (variación)' : '') + ((c.r.twins || []).length ? ' y ' + c.r.twins.map(function (x) { return esc(x.itemId); }).join(', ') : '') + '</td><td style="text-align:right">' + nn(c.r.stockMl) + '</td><td style="text-align:right"><b>' + num.format(c.nst) + '</b></td></tr>'; }).join('') + '</table></div>' +
+      list.map(function (c) {
+        var otras = (c.r.twins || []).filter(function (x) { return !x.sinc; });
+        if (otras.length) return '<tr><td>' + esc(c.r.sku) + '</td><td><select data-dest="' + esc(c.r.key) + '" aria-label="A qué publicación de ' + esc(c.r.sku) + ' enviar el stock">' +
+          [{ key: c.r.key, itemId: c.r.itemId, stockMl: c.r.stockMl }].concat(otras).map(function (x) { return '<option value="' + esc(x.key) + '">' + esc(x.itemId) + ' (stock ' + nn(x.stockMl) + ')</option>'; }).join('') +
+          '</select></td><td style="text-align:right">' + nn(c.r.stockMl) + '</td><td style="text-align:right"><b>' + nn(c.nst) + '</b></td></tr>';
+        return '<tr><td>' + esc(c.r.sku) + '</td><td>' + esc(c.r.itemId) + (c.r.key.indexOf(':') > -1 ? ' (variación)' : '') + ((c.r.twins || []).length ? ' y ' + c.r.twins.map(function (x) { return esc(x.itemId); }).join(', ') : '') + '</td><td style="text-align:right">' + nn(c.r.stockMl) + '</td><td style="text-align:right"><b>' + num.format(c.nst) + '</b></td></tr>'; }).join('') + '</table></div>' +
+      (list.some(function (c) { return (c.r.twins || []).some(function (x) { return !x.sinc; }); }) ? '<p class="warn">Algunos modelos tienen otra publicación con la misma opción de pago que no está sincronizada: elegí a cuál enviar el stock, para no duplicarlo.</p>' : '') +
       (zero ? '<p class="warn">Con stock 0 Mercado Libre pausa la publicación.</p>' : '') +
       (paused ? '<p class="warn">' + (paused > 1 ? paused + ' de estas publicaciones están pausadas: con stock nuevo pueden no reactivarse solas.' : 'Una de estas publicaciones está pausada: con stock nuevo puede no reactivarse sola.') + '</p>' : '') +
       '<p class="warn">Antes de cada cambio se verifica que el stock en Mercado Libre siga siendo el de “Stock ahora”. Si no coincide, ese no se toca.</p>' +
@@ -774,6 +788,8 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
   }
   async function runStock() {
     var job = stockJob; if (!job || job.running) return;
+    job.dest = {};
+    Array.prototype.forEach.call($('dlgBody').querySelectorAll('[data-dest]'), function (x) { job.dest[x.getAttribute('data-dest')] = x.value; });
     job.running = true;
     var res = job.list.map(function () { return null; });
     function draw(doneAll) {
@@ -787,10 +803,15 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
     }
     draw(false);
     for (var i = 0; i < job.list.length; i++) {
-      var c = job.list[i], r = c.r, targets = [{ key: r.key, itemId: r.itemId }].concat(r.twins || []), j = null;
+      var c = job.list[i], r = c.r, j = null, elegida = job.dest[r.key];
+      // Se envía a la elegida (o a la principal) y a sus sincronizadas; nunca a las otras publicaciones iguales.
+      var targets = elegida && elegida !== r.key
+        ? (r.twins || []).filter(function (x) { return x.key === elegida; })
+        : [{ key: r.key, itemId: r.itemId }].concat((r.twins || []).filter(function (x) { return x.sinc; }));
+      var esperado = elegida && elegida !== r.key ? targets[0].stockMl : r.stockMl;
       for (var t = 0; t < targets.length; t++) {
         var tg = targets[t], vid = tg.key.indexOf(':') > -1 ? tg.key.split(':')[1] : '', jt;
-        try { jt = await postJson('/api/update-stock', { itemId: tg.itemId, variationId: vid, mode: 'apply', quantity: c.nst, confirm: true, expected: r.stockMl }); }
+        try { jt = await postJson('/api/update-stock', { itemId: tg.itemId, variationId: vid, mode: 'apply', quantity: c.nst, confirm: true, expected: esperado }); }
         catch (e) { jt = { ok: false, motivo: 'No se pudo conectar con el panel. Revisá la publicación en Mercado Libre antes de reintentar.' }; }
         if (t > 0 && !jt.ok) jt.motivo = tg.itemId + ': ' + (jt.motivo || jt.error || 'no se pudo cambiar.');
         var row = state.ml.filter(function (x) { return x.key === tg.key; })[0];
@@ -816,10 +837,12 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
       (o.puede ? '<div class="sub">' + esc(o.accionTexto || ACC[o.accion] || '') + '</div>' + rango + (o.nota ? '<div class="sub">' + esc(o.nota) + '</div>' : '') : '<div class="sub no">' + esc(o.motivo) + '</div>' + rango);
     return '<label class="opt' + (o.puede ? '' : ' off') + '"><input type="radio" name="promo" value="' + esc(o.promoId) + '"' + (o.puede ? (first ? ' checked' : '') : ' disabled') + '><span>' + body + '</span></label>';
   }
-  async function startApply(key) {
-    var c = cache[key], r = c && c.r, price = state.hip[key];
-    if (!r || !(price > 0)) return;
-    applying = { key: key, price: Math.round(price), itemId: r.itemId, expected: r.precio };
+  async function startApply(key, dupKey, dupPrice) {
+    var c = cache[key], r0 = c && c.r, price = dupPrice || state.hip[key];
+    if (!r0 || !(price > 0)) return;
+    var dup = dupKey ? (r0.twins || []).filter(function (x) { return x.key === dupKey; })[0] : null;
+    var r = dup ? Object.assign({}, r0, { itemId: dup.itemId, key: dup.key, precio: dup.precio }) : r0;
+    applying = { key: dup ? dup.key : key, price: Math.round(price), itemId: r.itemId, expected: r.precio, otras: dup ? [] : (r0.twins || []).filter(function (x) { return !x.sinc; }) };
     dlg('Aplicar precio', '<p>Consultando las promociones de la publicación en Mercado Libre…</p>');
     var j;
     try { j = await postJson('/api/apply-price', { itemId: r.itemId, price: applying.price, mode: 'preview' }); } catch (e) { j = { error: 'No se pudo conectar con el panel.' }; }
@@ -857,7 +880,9 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
       dlg('Aplicar precio', (j.coincide === false
         ? '<p class="good">Se aplicó el precio' + nom + ', pero Mercado Libre muestra ahora ' + m(j.precioFinal) + ' como precio final: hay otra promoción vigente con un precio menor.</p>'
         : '<p class="good">Listo: el precio final quedó en ' + m(j.precioFinal || a.price) + (j.sinPromo ? ', sin promoción' : nom) + '.</p>') +
-        Ajustes.resultado(j, m, esc) + '<p class="warn">La comisión y el envío al precio nuevo se recalculan con “Actualizar desde Mercado Libre”.</p>' + CLOSE);
+        Ajustes.resultado(j, m, esc) +
+        (a.otras && a.otras.length ? '<p>Este modelo tiene otra publicación con la misma opción de pago:</p><div class="row" style="justify-content:flex-start">' + a.otras.map(function (x) { return '<button type="button" class="btn" data-apply-dup="' + esc(x.key) + '" data-of="' + esc(a.key) + '" data-price="' + a.price + '">Aplicar ' + m(a.price) + ' también en ' + esc(x.itemId) + '</button>'; }).join('') + '</div>' : '') +
+        '<p class="warn">La comisión y el envío al precio nuevo se recalculan con “Actualizar desde Mercado Libre”.</p>' + CLOSE);
       applying = null; render(); return;
     }
     dlg('Aplicar precio', '<p class="bad">' + esc(j.motivo || j.error || 'No se pudo aplicar.') + '</p>' + CLOSE);
@@ -866,6 +891,7 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
   $('dlg').addEventListener('click', function (e) {
     if (e.target.closest('[data-close]')) closeDlg();
     else if (e.target.closest('[data-confirm]')) confirmApply();
+    else if (e.target.closest('[data-apply-dup]')) { var bd = e.target.closest('[data-apply-dup]'); startApply(bd.getAttribute('data-of'), bd.getAttribute('data-apply-dup'), Number(bd.getAttribute('data-price'))); }
     else if (e.target.closest('[data-stock-go]')) runStock();
     else if (e.target.closest('[data-map-go]')) confirmImport();
   });
