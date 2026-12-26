@@ -1,5 +1,6 @@
 import { send, requireAuth } from '../lib/http.js';
 import { getTokens } from '../lib/ml.js';
+import { guardado, campanias, itemsCampania, terminadasDe } from '../lib/recuperar.js';
 import { leer, guardarSistema, ignorar, visitas, paso, rapida, refrescarItems } from '../lib/panel.js';
 
 // GET: datos del panel. GET ?visitas=MLA1,MLA2: visitas de esas publicaciones.
@@ -11,6 +12,7 @@ export default async function handler(req, res) {
   if (!requireAuth(req, res)) return;
   try {
     if (req.method === 'GET') {
+      if (req.query?.recuperar) return send(res, 200, await guardado());
       if (req.query?.visitas) return send(res, 200, await visitas(String(req.query.visitas).split(',').filter((x) => /^MLA\d+$/.test(x)).slice(0, 60)));
       const tokens = await getTokens();
       return send(res, 200, { conectado: Boolean(tokens), ...(await leer(modo(req.query?.modo))) });
@@ -20,6 +22,10 @@ export default async function handler(req, res) {
     if (b.accion === 'sistema') return send(res, 200, await guardarSistema(b.filas, b.archivo));
     if (b.accion === 'actualizar') return send(res, 200, await paso(Number(process.env.SYNC_BUDGET_MS) || 35000, Boolean(b.reiniciar)));
     if (b.accion === 'refrescar') return send(res, 200, await refrescarItems((Array.isArray(b.ids) ? b.ids : []).map(String).filter((x) => /^MLA\d+$/.test(x)).slice(0, 20)));
+    // Recuperar precios de una promoción terminada
+    if (b.accion === 'campanias') return send(res, 200, { campanias: await campanias() });
+    if (b.accion === 'campania') return send(res, 200, await itemsCampania(String(b.id || ''), String(b.tipo || 'DEAL'), b.pagina || null));
+    if (b.accion === 'terminadas') return send(res, 200, await terminadasDe((Array.isArray(b.ids) ? b.ids : []).map(String).filter((x) => /^MLA\d+$/.test(x)).slice(0, 25)));
     if (b.accion === 'rapida') return send(res, 200, await rapida(modo(b.modo)));
     if (b.accion === 'ignorar' || b.accion === 'reactivar') return send(res, 200, { ignorados: await ignorar(b.sku, b.accion === 'ignorar', modo(b.modo)) });
     return send(res, 400, { error: 'Acción desconocida.' });

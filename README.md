@@ -148,3 +148,12 @@ npm run dev     # panel local en http://localhost:3000 (sin base de datos real)
   - Si Mercado Libre no deja cambiar el precio con un descuento propio vigente, se saca, se cambia la lista y se vuelve a crear al mismo precio final. Con una campaña vigente que lo impida, no se cambia nada.
 - **Precios de lista con Excel**: columnas SKU, "Precio lista 1 pago" y "Precio lista cuotas" (celda vacía = no se toca). Se puede bajar una plantilla con los precios actuales. Antes de aplicar muestra una vista previa por publicación (incluye las duplicadas y las de catálogo del SKU); las que afectan promociones quedan sin tildar. Al final muestra el resultado y lo deja bajar en Excel.
 - **Descargar Excel**: baja la planilla tal como se ve (filtro y búsqueda aplicados), una línea por publicación.
+
+## Recuperar precios (`/recuperar.html`)
+
+Menú Panel principal → Recuperar precios. Para cuando termina una promoción y no estaban anotados sus precios. Junta, por publicación:
+1. **Mercado Libre**: la campaña terminada y sus publicaciones con precio (si Mercado Libre todavía las informa); si no, las promociones terminadas de cada publicación.
+2. **Fotos del panel**: los precios guardados en la última actualización de Panel principal, Márgenes e Ingreso Casio. Una actualización nueva las reemplaza: no actualizar antes de recuperar.
+3. **Ventas** del período: el precio cobrado en cada venta.
+
+Se descarga en Excel.

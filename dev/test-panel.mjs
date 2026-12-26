@@ -127,6 +127,23 @@ try {
   ok('Márgenes: envío también en pausadas; refrescar una publicación conserva sus ventas y no duplica filas');
   ok('Ingreso Casio, Márgenes y Panel principal comparten la conexión y guardan sus datos por separado');
 
+  // Recuperar precios de una promoción terminada
+  const rec = await j('/api/panel?recuperar=1', null, 'GET');
+  const pr = (k) => rec.pubs.find((x) => x.k === k);
+  assert.deepEqual(rec.fuentes.map((x) => x.nombre), ['Panel principal', 'Márgenes', 'Ingreso Casio', 'Ventas guardadas']);
+  assert.ok(pr('MLA1:').fotos.some((f) => f.f === 'Panel principal' && f.p > 0) && pr('MLA3:').fotos.some((f) => f.f === 'Márgenes' && f.p > 0));
+  assert.ok(pr('MLA2:').ventas.length > 0 && pr('MLA2:').ventas.every((v) => v.length === 3 && v[2] > 0));
+  const cs = (await j('/api/panel', { accion: 'campanias' })).campanias;
+  assert.deepEqual(cs.map((c) => [c.nombre, c.estado]), [['Navidad', 'finished'], ['Otra', 'finished']]);
+  let pg = null, todos = [];
+  do { const r = await j('/api/panel', { accion: 'campania', id: 'P-NAV', tipo: 'DEAL', pagina: pg }); todos = todos.concat(r.items); pg = r.sigue; } while (pg);
+  assert.deepEqual(todos.map((x) => [x.id, x.precio, x.lista]), [['MLA1', 51000, 60000], ['MLA2', 44000, 50000]]);
+  const otra = await j('/api/panel', { accion: 'campania', id: 'P-OTRA', tipo: 'DEAL' });
+  assert.deepEqual(otra.items, []); assert.ok(otra.error);
+  const te = await j('/api/panel', { accion: 'terminadas', ids: ['MLA3', 'MLA1'] });
+  assert.deepEqual([te.MLA3[0].precio, te.MLA3[0].nombre, te.MLA1], [33000, 'Otra', []]);
+  ok('recuperar precios: fotos guardadas, ventas, campaña terminada y promociones por publicación');
+
   // Panel CASIO: solo los SKU del Excel de Ingreso Casio, con su stock y su costo
   const dcas = await j('/api/panel?modo=casio'), mc = C.armar(dcas); C.margenes(mc, cfg);
   assert.deepEqual(mc.skus.map((x) => x.k), ['CAS-F91']);

@@ -54,7 +54,17 @@ http.createServer(async (req, res) => {
   if (p === '/questions/search') return json(res, 200, { total: 3, questions: Number(q.get('offset')) ? [] : [{ item_id: 'MLA1', date_created: '2026-12-20T10:00:00.000-04:00' }, { item_id: 'MLA7', date_created: '2026-12-19T10:00:00.000-04:00' }, { item_id: 'MLA8', date_created: '2026-12-21T10:00:00.000-04:00' }] });
   if (p === '/post-purchase/v1/claims/search') { if (process.env.SIN_RECLAMOS) return json(res, 403, { message: 'forbidden' }); const c = orders.find((o) => o.order_items[0].item.id === 'MLA7').id, n = orders[0].id; return json(res, 200, { paging: { total: 2 }, data: [{ resource: 'order', resource_id: c }, { resource: 'order', resource_id: n }] }); }
   if ((m = p.match(/^\/items\/(\w+)\/visits\/time_window$/))) return json(res, 200, { results: Array.from({ length: 15 }, (_, i) => ({ date: `${dia(i)}T00:00:00Z`, total: m[1] === 'MLA9' ? (i < 8 ? 5 : 20) : 10 })) });
-  if (p.startsWith('/seller-promotions/items/')) return json(res, 200, []);
+  if (p.startsWith('/seller-promotions/users/')) return json(res, 200, { results: [
+    { id: 'P-NAV', type: 'DEAL', name: 'Navidad', status: 'finished', start_date: '2026-12-15T03:00:00Z', finish_date: '2026-12-26T02:59:59Z' },
+    { id: 'P-OTRA', type: 'DEAL', name: 'Otra', status: 'finished', start_date: '2026-11-01T03:00:00Z', finish_date: '2026-11-10T02:59:59Z' }] });
+  if (p === '/seller-promotions/promotions/P-NAV/items') {
+    if (u.searchParams.get('status') !== 'finished') return json(res, 200, { results: [], paging: {} });
+    const after = Number(u.searchParams.get('search_after') || 0);
+    const todos = [{ id: 'MLA1', price: 51000, original_price: 60000, status: 'finished' }, { id: 'MLA2', price: 44000, original_price: 50000, status: 'finished' }];
+    return json(res, 200, { results: todos.slice(after, after + 1).concat(todos.length > 50 ? [] : []), paging: { searchAfter: after + 1 < todos.length ? String(after + 1) : null } });
+  }
+  if (p === '/seller-promotions/promotions/P-OTRA/items') return json(res, 404, { message: 'not found' });
+  if (p.startsWith('/seller-promotions/items/')) return json(res, 200, p.endsWith('/MLA3') ? [{ id: 'P-OTRA', type: 'DEAL', name: 'Otra', status: 'finished', price: 33000, original_price: 40000 }] : []);
   if ((m = p.match(/^\/items\/(\w+)\/sale_price$/))) { const it = items.get(m[1]); return json(res, 200, { amount: it.price, regular_amount: null }); }
   if ((m = p.match(/^\/items\/(\w+)$/)) && req.method === 'PUT') {
     let raw = ''; for await (const c of req) raw += c; const b = JSON.parse(raw || '{}'), it = items.get(m[1]);
