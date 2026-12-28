@@ -455,7 +455,7 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
     if (r.estado === 'sin publicar') c.flags.push('sinpub');
     if (r.estado === 'sin consultar') c.flags.push('sincons');
     if (r.estado === 'pausada') c.flags.push('pausada');
-    if (r.pub && r.precio != null && !r.promo && !(r.precioLista > r.precio)) c.flags.push('sinpromo');
+    if (r.pub && r.precio != null && !r.promo && !(r.precioLista > r.precio)) { c.flags.push('sinpromo'); if (r.estado === 'activa') c.flags.push('activasinpromo'); }
     if (c.mpct != null && c.mpct < state.set.min / 100) c.flags.push('bajo');
     if (canStock(r) && c.nst != null && c.nst !== r.stockMl) c.flags.push('cambio');
     return c;
@@ -466,7 +466,7 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
 
   /* ---------- Tabla ---------- */
   var FILTERS = [
-    { id: 'todos', t: 'Todos' }, { id: 'cambio', t: 'Con stock nuevo sin enviar' }, { id: 'sinpub', t: 'Sin publicar' }, { id: 'sinpromo', t: 'Sin promo' },
+    { id: 'todos', t: 'Todos' }, { id: 'cambio', t: 'Con stock nuevo sin enviar' }, { id: 'sinpub', t: 'Sin publicar' }, { id: 'sinpromo', t: 'Sin promo' }, { id: 'activasinpromo', t: 'Activas sin promo' },
     { id: 'pausada', t: 'Pausadas' }, { id: 'bajo', t: 'Margen bajo o pérdida' }, { id: 'sincons', t: 'Sin consultar en ML' }
   ];
   var COLS = [
