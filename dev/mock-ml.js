@@ -60,7 +60,7 @@ for (const it of items) if (it.variations) it.available_quantity = it.variations
 // Promociones por publicación. regular = precio de lista; la promo vigente más baja define el precio final.
 const promos = {
   MLA2001: [{ id: 'P-DEAL-NAV', type: 'DEAL', status: 'started', name: 'Navidad', price: 169000, original_price: 189000, min: 120000, max: 180000, finish_date: '2026-12-26T02:59:59Z' }],
-  MLA2005: [{ id: 'PD-1', type: 'PRICE_DISCOUNT', status: 'started', name: 'Descuento propio', price: 53900, original_price: 59900, finish_date: '2026-12-28T02:59:59Z' }],
+  MLA2005: [{ id: 'PD-1', type: 'PRICE_DISCOUNT', status: 'started', name: 'Descuento propio', price: 53900, original_price: 59900, finish_date: new Date(Date.now() + 10 * 86400000).toISOString() }],
   MLA2006: [{ id: 'P-DEAL-NAV', type: 'DEAL', status: 'candidate', name: 'Navidad', original_price: 54900, min: 38000, max: 52000, finish_date: '2026-12-26T02:59:59Z' },
     { id: 'P-DOD', type: 'DOD', status: 'candidate', name: 'Oferta del día' }],
   // campaña a 70.000 y descuento propio a 65.000
