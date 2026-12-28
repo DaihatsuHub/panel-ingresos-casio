@@ -524,7 +524,7 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
 
     var counts = {};
     FILTERS.forEach(function (x) { counts[x.id] = x.id === 'todos' ? all.length : all.filter(function (c) { return c.flags.indexOf(x.id) > -1; }).length; });
-    $('chips').innerHTML = FILTERS.filter(function (x) { return x.id === 'todos' || counts[x.id] > 0 || state.filter === x.id; }).map(function (x) {
+    $('chips').innerHTML = FILTERS.filter(function (x) { return x.id === 'todos' || x.id === 'activasinpromo' || counts[x.id] > 0 || state.filter === x.id; }).map(function (x) {
       return '<button type="button" class="chip" data-f="' + x.id + '" aria-pressed="' + (state.filter === x.id) + '">' + x.t + ' <b>' + counts[x.id] + '</b></button>';
     }).join('');
 
