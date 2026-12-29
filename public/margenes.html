@@ -1109,15 +1109,29 @@ a.vml { display: block; color: var(--accent); font-weight: 600; font-size: 12px;
     text = text.replace(/^﻿/, '');
     var lines = text.split(/\r?\n/).filter(function (l) { return l.trim(); });
     if (lines.length < 2) { msg('importMsg', 'El archivo no tiene filas para importar.', true); return; }
-    var first = lines[0];
-    var d = [';', '\t', ','].map(function (x) { return [x, first.split(x).length]; }).sort(function (a, b) { return b[1] - a[1]; })[0][0];
-    var head = splitLine(first, d).map(norm);
-    function find(re) { for (var i = 0; i < head.length; i++) if (re.test(head[i])) return i; return -1; }
-    var iS = find(/^(sku|codigo|cod|id)/), iSt = find(/stock|existencia|cantidad/), iC = find(/costo|cost/), iN = find(/nombre|descripcion|producto|titulo/);
-    if (iS < 0 || iSt < 0 || iC < 0) { msg('importMsg', 'No encuentro las columnas. Necesito "sku", "stock" y "costo" en la primera fila.', true); return; }
+    var muestra = lines.slice(0, 10).join('\n');
+    var d = [';', '\t', ','].map(function (x) { return [x, muestra.split(x).length]; }).sort(function (a, b) { return b[1] - a[1]; })[0][0];
+    var rows = lines.map(function (l) { return splitLine(l, d); });
+    // Formato actual del sistema: SKU en A, stock en J, costo USD en R (el ingreso está en M y N). Se lee directo por posición.
+    var desde = -1, buenas = 0, llenas = 0;
+    for (var r = 0; r < Math.min(rows.length, 60); r++) {
+      var x = rows[r], ok = String(x[0] || '').trim() && String(x[9] || '').trim() !== '' && !isNaN(parseNum(x[9])) && !isNaN(parseNum(x[17]));
+      if (ok) { if (desde < 0) desde = r; buenas++; }
+      if (desde > -1) llenas++;
+    }
+    var iS, iSt, iC, iN = -1, head, datos;
+    if (desde > -1 && buenas >= Math.min(3, llenas) && buenas >= llenas * 0.6) {
+      iS = 0; iSt = 9; iC = 17; head = desde > 0 ? rows[desde - 1].map(norm) : []; datos = rows.slice(desde);
+      for (var h = 0; h < head.length; h++) if ([0, 9, 12, 13, 17].indexOf(h) < 0 && /nombre|descripcion|producto|titulo/.test(head[h])) { iN = h; break; }
+    } else {
+      head = rows[0].map(norm); datos = rows.slice(1);
+      var find = function (re) { for (var i = 0; i < head.length; i++) if (re.test(head[i])) return i; return -1; };
+      iS = find(/^(sku|codigo|cod|id)/); iSt = find(/stock|existencia|cantidad/); iC = find(/costo|cost/); iN = find(/nombre|descripcion|producto|titulo/);
+      if (iS < 0 || iSt < 0 || iC < 0) { msg('importMsg', 'No encuentro los datos. El archivo tiene que tener el SKU en la columna A, el stock en la J y el costo en dólares en la R.', true); return; }
+    }
     var sys = {}, n = 0, skipped = 0;
-    lines.slice(1).forEach(function (line) {
-      var f = splitLine(line, d), sku = (f[iS] || '').trim();
+    datos.forEach(function (f) {
+      var sku = (f[iS] || '').trim();
       var st = parseNum(f[iSt]), co = parseNum(f[iC]);
       if (!sku || (isNaN(st) && isNaN(co))) { skipped++; return; }
       var k = skuKey(sku);
