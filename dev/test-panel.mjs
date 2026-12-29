@@ -148,6 +148,17 @@ try {
   const X = [['Listado de stock'], [], ['Código', 'Descripción', 'Stock', 'Costo USD'], ['A1', 'x', '1.234', 'U$S 5,65'], ['a1 ', '', 6, ''], ['Total', '', '', ''], ['007', 'y', 2, 1.5]];
   const dt = C.detectar(X), ex = C.extraer(X, dt.fila, dt.col);
   assert.deepEqual(ex.filas, [['A1', 'x', 1240, 5.65], ['007', 'y', 2, 1.5]]); assert.equal(ex.repetidos, 1); assert.equal(ex.omitidas, 1);
+  // Formato nuevo del sistema: A SKU, J stock, M último ingreso, N cantidad, R costo USD (con o sin fila de títulos)
+  const fila = (sku, desc, st, f, ing, co) => { const r = [sku, desc, ...Array(16).fill('x')]; r[9] = st; r[12] = f; r[13] = ing; r[17] = co; return r; };
+  const cab = fila('CODIGO', 'DESCRIPCION', 'STOCK', 'INGRESO', 'CANT', 'U$S');
+  const N = [['Listado'], cab, fila('A1', 'Reloj', 7, 46370, 3, 61.5), fila('B2', 'Otro', '1.240', '', '', '12,5'), fila('C3', 'Más', 0, '20/12/2026', 2, 9)];
+  const dn = C.detectar(N);
+  assert.deepEqual([dn.fila, dn.col, dn.fijo], [1, { sku: 0, stock: 9, costo: 17, nombre: 1 }, true]);
+  assert.deepEqual(C.extraer(N, dn.fila, dn.col).filas, [['A1', 'Reloj', 7, 61.5], ['B2', 'Otro', 1240, 12.5], ['C3', 'Más', 0, 9]]);
+  const sinCab = N.slice(2), ds = C.detectar(sinCab);
+  assert.deepEqual([ds.fila, C.extraer(sinCab, ds.fila, ds.col).filas.length], [-1, 3]);
+  assert.equal(C.detectar(X).fijo, undefined);
+  ok('Excel del sistema: formato nuevo por columnas fijas, con o sin títulos; el formato viejo sigue igual');
   ok('Excel: títulos en cualquier fila, números argentinos, SKU repetidos y ceros a la izquierda');
   // Autorización revocada: se pide reconectar (se prueba la librería directo, con el acceso ya vencido)
   Object.assign(process.env, { ML_API_BASE: ML, ML_CLIENT_ID: '1', ML_CLIENT_SECRET: 's' });

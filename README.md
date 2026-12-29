@@ -148,3 +148,7 @@ npm run dev     # panel local en http://localhost:3000 (sin base de datos real)
   - Si Mercado Libre no deja cambiar el precio con un descuento propio vigente, se saca, se cambia la lista y se vuelve a crear al mismo precio final. Con una campaña vigente que lo impida, no se cambia nada.
 - **Precios de lista con Excel**: columnas SKU, "Precio lista 1 pago" y "Precio lista cuotas" (celda vacía = no se toca). Se puede bajar una plantilla con los precios actuales. Antes de aplicar muestra una vista previa por publicación (incluye las duplicadas y las de catálogo del SKU); las que afectan promociones quedan sin tildar. Al final muestra el resultado y lo deja bajar en Excel.
 - **Descargar Excel**: baja la planilla tal como se ve (filtro y búsqueda aplicados), una línea por publicación.
+
+## Formato del Excel del sistema (desde 29/12/2026)
+
+Panel principal, Panel CASIO e Ingreso Casio leen el Excel por posición de columna, sin preguntar: **A** SKU, **J** stock, **M** último ingreso (fecha), **N** cantidad que entró en ese ingreso, **R** costo en dólares sin IVA. El nombre se toma de una columna "Descripción/Nombre" si la hay. Si el archivo no tiene ese formato, se sigue usando la elección de columnas de antes.
