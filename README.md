@@ -151,4 +151,4 @@ npm run dev     # panel local en http://localhost:3000 (sin base de datos real)
 
 ## Formato del Excel del sistema (desde 29/12/2026)
 
-Panel principal, Panel CASIO e Ingreso Casio leen el Excel por posición de columna, sin preguntar: **A** SKU, **J** stock, **M** último ingreso (fecha), **N** cantidad que entró en ese ingreso, **R** costo en dólares sin IVA. El nombre se toma de una columna "Descripción/Nombre" si la hay. Si el archivo no tiene ese formato, se sigue usando la elección de columnas de antes.
+Panel principal, Panel CASIO, Márgenes (CSV) e Ingreso Casio leen el Excel por posición de columna, sin preguntar: **A** SKU, **J** stock, **M** último ingreso (fecha), **N** cantidad que entró en ese ingreso, **R** costo en dólares sin IVA. El nombre se toma de una columna "Descripción/Nombre" si la hay. Si el archivo no tiene ese formato, se sigue usando la elección de columnas de antes.
