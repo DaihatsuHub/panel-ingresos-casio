@@ -32,7 +32,7 @@ onmessage = (e) => {
       const r = XLSX.utils.decode_range(ws['!ref']), hoja = [];
       for (let y = r.s.r; y <= r.e.r; y++) {
         const f = [];
-        for (let x = r.s.c; x <= Math.min(r.e.c, 80); x++) {
+        for (let x = 0; x <= Math.min(r.e.c, 80); x++) { // desde la columna A, para que las letras coincidan con el Excel
           const c = ws[XLSX.utils.encode_cell({ r: y, c: x })];
           // Un código con ceros a la izquierda se conserva como se ve en el Excel
           f.push(!c || c.v == null || c.t === 'e' ? '' : c.t === 'n' && /^0\d+$/.test(c.w || '') ? c.w : c.v);

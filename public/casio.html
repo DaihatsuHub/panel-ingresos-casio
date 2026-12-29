@@ -1238,6 +1238,23 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
   var pending = null;
   // Columnas del Excel que baja el sistema. Si están, se carga directo sin preguntar.
   var PRESET = { sku: 'CODIGO', stock: 'STOCK', fecha: 'DFEC', ingreso: 'DING', costo: 'COSTO2' };
+  // Formato actual del Excel del sistema: SKU en A, stock en J, último ingreso en M, cantidad que entró en N, costo USD en R.
+  var FIJO = { sku: 0, stock: 9, fecha: 12, ingreso: 13, costo: 17 };
+  function fixedMap(table) {
+    var first = -1, good = 0, filled = 0, blank = function (v) { return v == null || String(v).trim() === ''; };
+    for (var i = 0; i < Math.min(table.length, 60); i++) {
+      var r = table[i] || [];
+      if (!r.some(function (c) { return !blank(c); })) continue;
+      var ok = !blank(r[FIJO.sku]) && !blank(r[FIJO.stock]) && !isNaN(parseNum(r[FIJO.stock])) && !isNaN(parseNum(r[FIJO.costo])) && (blank(r[FIJO.fecha]) || !!parseDate(r[FIJO.fecha]));
+      if (ok) { if (first < 0) first = i; good++; }
+      if (first >= 0) filled++;
+    }
+    if (first < 0 || good < Math.min(3, filled) || good < filled * 0.6) return null;
+    var map = { sku: FIJO.sku, stock: FIJO.stock, fecha: FIJO.fecha, ingreso: FIJO.ingreso, costo: FIJO.costo, nombre: -1 }, hi = first - 1;
+    if (hi >= 0) { var h = (table[hi] || []).map(function (x) { return norm(x).toUpperCase(); });
+      for (var j = 0; j < h.length; j++) if ([0, 9, 12, 13, 17].indexOf(j) < 0 && /^(DESCRIPCION|DESCRIP|DESCRI|DETALLE|NOMBRE|DESC|PRODUCTO)\b/.test(h[j])) { map.nombre = j; break; } }
+    return { hi: hi, map: map };
+  }
   function presetMap(table) {
     for (var i = 0; i < Math.min(20, table.length); i++) {
       var h = table[i].map(function (x) { return norm(x).toUpperCase(); }), map = { nombre: -1 }, ok = true;
@@ -1370,6 +1387,8 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
       if (/\.xlsx?$/i.test(f.name)) {
         var X = await loadXlsx(), wb = X.read(await f.arrayBuffer(), { type: 'array' });
         var ws = wb.Sheets[wb.SheetNames[0]];
+        var rg = ws['!ref'] ? X.utils.decode_range(ws['!ref']) : null;
+        if (rg && rg.s.c > 0) { rg.s.c = 0; ws['!ref'] = X.utils.encode_range(rg); } // desde la columna A, para que las letras coincidan con el Excel
         table = X.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' }).filter(function (r) { return r.some(function (c) { return String(c).trim() !== ''; }); });
       } else {
         var t = await f.text();
@@ -1377,6 +1396,11 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
         table = csvTable(t);
       }
       msg('importMsg', '', false);
+      var fx = fixedMap(table);
+      if (fx) {
+        var bf = buildSys(table, fx.hi, fx.map);
+        if (bf.rows.length && bf.badDates <= bf.rows.length / 2) { await saveSys(bf, f.name); return; }
+      }
       var pre = presetMap(table);
       if (pre) {
         var b = buildSys(table, pre.hi, pre.map);

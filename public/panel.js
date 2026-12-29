@@ -348,6 +348,7 @@ $('xls').addEventListener('change', async (e) => {
     hoja = r.hoja; archivo = f.name; det = C.detectar(hoja);
     // Si los títulos son los mismos de la última vez, se usan las columnas que elegiste entonces
     const prev = lee(LS).cols, firma = (hoja[det.fila] || []).join('|');
+    if (det.fijo) return cargar(); // formato actual del sistema: columnas fijas
     if (prev?.firma === firma) { det.col = prev.col; return cargar(); }
     msg('msgX', ''); elegir();
   };

@@ -173,8 +173,29 @@ const PISTAS = {
   costo: [/^costo\s*2$/, /costo.*(usd|u\$s|dolar)/, /(usd|u\$s|dolar).*costo/, /costo|cost/],
   nombre: [/nombre|descripcion|producto|titulo|detalle/],
 };
+// Formato actual del Excel del sistema: SKU en A, stock en J, último ingreso en M, cantidad que entró en N, costo USD en R.
+export const FIJO = { sku: 0, stock: 9, fecha: 12, ingreso: 13, costo: 17 };
+const esFecha = (v) => (typeof v === 'number' ? v > 20000 && v < 80000 : /^\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}/.test(String(v ?? '').trim()));
+// Devuelve la fila de títulos si el archivo tiene ese formato (o -1 si no).
+export function formatoFijo(hoja) {
+  let primera = -1, buenas = 0, llenas = 0;
+  for (let i = 0; i < Math.min(hoja.length, 60); i++) {
+    const f = hoja[i] || [];
+    if (!f.some((x) => String(x ?? '').trim())) continue;
+    const ok = String(f[FIJO.sku] ?? '').trim() && !isNaN(numero(f[FIJO.stock])) && String(f[FIJO.stock] ?? '').trim() !== '' &&
+      !isNaN(numero(f[FIJO.costo])) && (String(f[FIJO.fecha] ?? '').trim() === '' || esFecha(f[FIJO.fecha]));
+    if (ok) { if (primera < 0) primera = i; buenas++; }
+    if (primera >= 0) llenas++;
+  }
+  return primera >= 0 && buenas >= Math.min(3, llenas) && buenas >= llenas * 0.6 ? primera - 1 : -1;
+}
 // Busca la fila de títulos (puede haber renglones antes) y propone qué columna es cada dato.
 export function detectar(hoja) {
+  const fila = formatoFijo(hoja);
+  if (fila > -2) {
+    const cab = (hoja[fila] || []).map(limpio), n = fila >= 0 ? cab.findIndex((x, j) => ![0, 9, 12, 13, 17].includes(j) && x && x.length < 40 && PISTAS.nombre[0].test(x)) : -1;
+    return { fila, col: { sku: FIJO.sku, stock: FIJO.stock, costo: FIJO.costo, nombre: n }, puntos: 9, fijo: true };
+  }
   let mejor = null;
   for (let i = 0; i < Math.min(hoja.length, 20); i++) {
     const cab = (hoja[i] || []).map(limpio), col = {}, usadas = new Set();
@@ -191,7 +212,7 @@ export function detectar(hoja) {
 }
 export function extraer(hoja, fila, col) {
   const m = new Map(); let repetidos = 0, omitidas = 0, sinCosto = 0;
-  for (const f of hoja.slice(fila + 1)) {
+  for (const f of hoja.slice(Math.max(fila + 1, 0))) {
     const sku = String(f?.[col.sku] ?? '').trim(), st = numero(f?.[col.stock]), co = numero(f?.[col.costo]);
     if (!sku || (isNaN(st) && isNaN(co))) { if ((f || []).some((x) => String(x ?? '').trim())) omitidas++; continue; }
     const k = norm(sku), x = m.get(k);
