@@ -382,7 +382,8 @@ a.vml { display: block; color: var(--accent); font-weight: 600; font-size: 12px;
     { id: 'perdida', t: 'Con pérdida' },
     { id: 'bajo', t: 'Margen bajo' },
     { id: 'sinpub', t: 'Sin publicar' },
-    { id: 'sinrot', t: 'Sin ventas con stock' }
+    { id: 'sinrot', t: 'Sin ventas con stock' },
+    { id: 'sinpromo', t: 'Activas sin promo' }
   ];
   // f: tipo de filtro (texto, lista, cuotas o rango; pct: el rango se escribe en %). w: ancho en %.
   var COLS = [
@@ -510,6 +511,7 @@ a.vml { display: block; color: var(--accent); font-weight: 600; font-size: 12px;
     if (r.estado === 'pausada' && r.stock > 0) c.flags.push('pausada');
     if (r.estado === 'activa' && r.stock === 0) c.flags.push('sinstock');
     if (isMl && r.stock > 0 && r.ventas === 0) c.flags.push('sinrot');
+    if (isMl && r.estado === 'activa' && r.precio > 0 && !(r.precioLista > r.precio)) c.flags.push('sinpromo');
     c.prio = c.flags.length ? Math.min.apply(null, c.flags.map(function (f) { return ORDER.indexOf(f); })) : 99;
     return c;
   }
@@ -593,7 +595,7 @@ a.vml { display: block; color: var(--accent); font-weight: 600; font-size: 12px;
 
     var counts = {};
     FILTERS.forEach(function (f) { counts[f.id] = f.id === 'todas' ? all.length : all.filter(function (c) { return c.flags.indexOf(f.id) > -1; }).length; });
-    $('chips').innerHTML = FILTERS.filter(function (f) { return counts[f.id] > 0 || f.key || f.id === 'todas' || state.filter === f.id; }).map(function (f) {
+    $('chips').innerHTML = FILTERS.filter(function (f) { return counts[f.id] > 0 || f.key || f.id === 'todas' || f.id === 'sinpromo' || state.filter === f.id; }).map(function (f) {
       return '<button type="button" class="chip' + (f.key ? ' key' : '') + '" data-f="' + f.id + '" aria-pressed="' + (state.filter === f.id) + '" title="' + (f.key ? 'Publicaciones pausadas en Mercado Libre que tienen stock en tu sistema' : '') + '">' + f.t + ' <b>' + counts[f.id] + '</b></button>';
     }).join('');
 
