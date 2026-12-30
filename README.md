@@ -160,3 +160,9 @@ La campaña propia es la SELLER_CAMPAIGN que se llama "12" + las tres letras del
 - si estaba a un precio menor o igual al elegido: sale y vuelve a entrar al precio elegido + $1.000;
 - si estaba a un precio mayor: queda con el precio que tenía.
 Si ese precio no deja el 10% de descuento que pide la campaña, se avisa antes de aplicar.
+
+## Pedidos Casio (`/pedidos.html`, menú CASIO → Pedidos)
+
+- Se carga el Excel de stock del proveedor (código en A y stock en B, o columnas tituladas "Código" y "Stock").
+- La planilla alinea por modelo: a la izquierda el código y stock del proveedor y la columna **Pedido**; a la derecha, del Excel del sistema que se carga en Ingreso Casio, mi stock, la venta de cada mes (columnas C a H), la **semestral** (suma), el último ingreso, cuánto entró y el costo USD. Los modelos que solo tiene uno de los dos quedan con el otro lado vacío.
+- El pedido se guarda solo en el servidor mientras se escribe. "Descargar pedido en Excel" baja Código + Cantidad para mandar al proveedor.
