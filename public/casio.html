@@ -198,7 +198,7 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
 </div>
 
 <div class="wrap" id="app">
-  <nav class="solapas menu" aria-label="Paneles"><div class="mg"><a class="mt" href="/">Panel principal</a><button type="button" class="mc" aria-expanded="false" aria-label="Más opciones de Panel principal"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="ms"><a href="/margenes.html">Márgenes</a></div></div><div class="mg act"><a class="mt" href="/panel-casio.html">CASIO</a><button type="button" class="mc" aria-expanded="false" aria-label="Más opciones de CASIO"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="ms"><a href="/casio.html" aria-current="page">Ingreso Casio</a></div></div></nav>
+  <nav class="solapas menu" aria-label="Paneles"><div class="mg"><a class="mt" href="/">Panel principal</a><button type="button" class="mc" aria-expanded="false" aria-label="Más opciones de Panel principal"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="ms"><a href="/margenes.html">Márgenes</a></div></div><div class="mg act"><a class="mt" href="/panel-casio.html">CASIO</a><button type="button" class="mc" aria-expanded="false" aria-label="Más opciones de CASIO"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="ms"><a href="/casio.html" aria-current="page">Ingreso Casio</a><a href="/pedidos.html">Pedidos</a></div></div></nav>
   <header>
     <h1>Ingresos Casio</h1>
     <p class="lead">Elegí la fecha de un ingreso y mirá, modelo por modelo, cuánto entró, qué stock tiene la publicación y cuánto deja cada precio. Desde acá se carga el stock y se aplica el precio en Mercado Libre.</p>
@@ -1250,7 +1250,7 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
       if (first >= 0) filled++;
     }
     if (first < 0 || good < Math.min(3, filled) || good < filled * 0.6) return null;
-    var map = { sku: FIJO.sku, stock: FIJO.stock, fecha: FIJO.fecha, ingreso: FIJO.ingreso, costo: FIJO.costo, nombre: -1 }, hi = first - 1;
+    var map = { sku: FIJO.sku, stock: FIJO.stock, fecha: FIJO.fecha, ingreso: FIJO.ingreso, costo: FIJO.costo, nombre: -1, meses: [2, 3, 4, 5, 6, 7] }, hi = first - 1;
     if (hi >= 0) { var h = (table[hi] || []).map(function (x) { return norm(x).toUpperCase(); });
       for (var j = 0; j < h.length; j++) if ([0, 9, 12, 13, 17].indexOf(j) < 0 && /^(DESCRIPCION|DESCRIP|DESCRI|DETALLE|NOMBRE|DESC|PRODUCTO)\b/.test(h[j])) { map.nombre = j; break; } }
     return { hi: hi, map: map };
@@ -1338,6 +1338,8 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
       if ([row[map.stock], row[map.ingreso], row[map.costo]].some(function (v, i) { return v != null && String(v).trim() !== '' && isNaN([st, ing, co][i]); })) badNums++;
       var rec = { sku: sku, nombre: map.nombre > -1 ? String(row[map.nombre] == null ? '' : row[map.nombre]).trim() : '', fecha: fecha,
         stock: isNaN(st) ? null : Math.max(0, Math.round(st)), ingreso: isNaN(ing) ? null : Math.max(0, Math.round(ing)), costo: isNaN(co) ? null : co };
+      // Venta de los últimos 6 meses (columnas C a H): un guion o una celda vacía es 0.
+      if (map.meses) rec.ventas = map.meses.map(function (i) { var v = row[i]; if (v == null || /^\s*-*\s*$/.test(String(v))) return 0; var n = parseNum(v); return isNaN(n) ? null : Math.round(n); });
       var k = K(sku), prev = by[k];
       // Si un modelo aparece varias veces, vale el ingreso más reciente (sumando las filas de esa misma fecha).
       if (!prev || (rec.fecha || '') > (prev.fecha || '')) by[k] = rec;
@@ -1348,7 +1350,8 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
         if (!prev.nombre) prev.nombre = rec.nombre;
       }
     });
-    return { rows: Object.keys(by).map(function (k) { return by[k]; }), skipped: skipped, badDates: badDates, badNums: badNums };
+    var meses = map.meses ? map.meses.map(function (i, n) { var h = hi >= 0 && table[hi] ? String(table[hi][i] == null ? '' : table[hi][i]).trim() : ''; return h || 'Mes ' + (n + 1); }) : null;
+    return { rows: Object.keys(by).map(function (k) { return by[k]; }), skipped: skipped, badDates: badDates, badNums: badNums, meses: meses };
   }
   async function saveSys(b, fileName) {
     var rows = b.rows, skipped = b.skipped, badDates = b.badDates, badNums = b.badNums, p = { fileName: fileName };
@@ -1360,7 +1363,7 @@ td.ok { color: var(--good); } td.no { color: var(--bad); white-space: normal; }
     }
     dlg('Cargando archivo', '<p>Guardando ' + rows.length + ' modelos…</p>');
     var j;
-    try { j = await postJson('/api/system', { fileName: p.fileName, rows: rows }); } catch (e) { j = { error: 'No se pudo conectar con el panel.' }; }
+    try { j = await postJson('/api/system', { fileName: p.fileName, rows: rows, meses: b.meses || null }); } catch (e) { j = { error: 'No se pudo conectar con el panel.' }; }
     if (j.error) { dlg('Cargando archivo', '<p class="bad">' + esc(j.error) + '</p>' + CLOSE); return; }
     closeDlg();
     state.fecha = 'ultima';

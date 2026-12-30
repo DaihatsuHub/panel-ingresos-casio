@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pedidos Casio</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: cabecera, franja de datos, resumen en columnas, filtros por alerta y una tabla ancha con la primera columna fija. */
+:root {
+  --bg: #EDF2FC;
+  --surface: #FFFFFF;
+  --ink: #14202B;
+  --muted: #586774;
+  --line: #D3DDF0;
+  --soft: #E6EDFB;
+  --accent: #2B4FC4;
+  --accent-ink: #FFFFFF;
+  --good: #157347;
+  --warn: #9A5B05;
+  --bad: #B3261E;
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1318; --surface: #151C23; --ink: #E5EBF0; --muted: #98A6B3; --line: #2A3640; --soft: #1C252E;
+    --accent: #8BA5FF; --accent-ink: #0E1318; --good: #5FD08F; --warn: #F2B861; --bad: #FF8F86;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1318; --surface: #151C23; --ink: #E5EBF0; --muted: #98A6B3; --line: #2A3640; --soft: #1C252E;
+  --accent: #8BA5FF; --accent-ink: #0E1318; --good: #5FD08F; --warn: #F2B861; --bad: #FF8F86;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.5;
+  padding-block: 24px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+h1 { font-family: var(--font-display); font-weight: 600; font-size: 28px; line-height: 1.15; margin: 0; text-wrap: balance; }
+.field { display: grid; gap: 4px; }
+.field label { font-size: 12px; font-weight: 600; }
+.field .in { display: flex; align-items: center; gap: 6px; }
+.field input { width: 84px; font: 500 14px var(--font-mono); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; text-align: right; }
+.field small { color: var(--muted); font-size: 12px; max-width: 34ch; }
+html, body { margin: 0; }
+.tag { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; border: 1px solid currentColor; border-radius: 4px; padding: 1px 6px; white-space: nowrap; }
+.tag.ok { color: var(--good); }
+.tag.off { color: var(--warn); }
+.tag.demo { color: var(--warn); }
+a.btn { text-decoration: none; }
+.login { position: fixed; inset: 0; background: var(--bg); display: grid; place-items: center; padding: 16px; z-index: 50; }
+.login form { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 24px; width: min(100%, 360px); display: grid; gap: 14px; }
+.login h2 { font-family: var(--font-display); font-size: 22px; margin: 0; }
+.login input { font: 400 15px var(--font-body); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 9px 10px; width: 100%; }
+.login .err { color: var(--bad); min-height: 1.4em; margin: 0; font-size: 13px; }
+.btn { font: 600 13px var(--font-body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; cursor: pointer; display: inline-flex; align-items: center; }
+.btn:hover { background: var(--soft); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn:focus-visible, .btn:focus-within, .chip:focus-visible, .thb:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.wrap { max-width: 1760px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.muted { color: var(--muted); font-size: 13px; }
+.msg { font-size: 13px; margin: 6px 0 0; min-height: 1.2em; } .msg.err { color: var(--bad); } .msg.ok { color: var(--good); }
+.file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; background: var(--surface); }
+.kpi b { display: block; font-family: var(--font-display); font-size: 20px; }
+.kpi span { font-size: 12px; color: var(--muted); }
+.chip { font: 600 12.5px var(--font-body); border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 5px 11px; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+input[type=search] { font: 400 14px var(--font-body); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); min-width: 240px; }
+.tabla { overflow: auto; max-height: calc(100vh - 250px); border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; }
+th, td { padding: 4px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+thead th { position: sticky; top: 0; z-index: 2; font-size: 12px; text-align: center; cursor: pointer; user-select: none; }
+thead tr.grupo th { top: 0; cursor: default; font-size: 12.5px; }
+thead tr.cols th { top: 27px; }
+th.prov, td.prov { background: #e0f2fe; } th.ped, td.ped { background: #dcfce7; } th.mio, td.mio { background: #fef3c7; }
+:root[data-theme="dark"] th.prov, :root[data-theme="dark"] td.prov { background: #0c2a3a; } :root[data-theme="dark"] th.ped, :root[data-theme="dark"] td.ped { background: #0f2e1b; } :root[data-theme="dark"] th.mio, :root[data-theme="dark"] td.mio { background: #33270a; }
+td.sep, th.sep { background: var(--ink); width: 6px; padding: 0; border: 0; }
+td.n { text-align: right; font-family: var(--font-mono); }
+td.c { text-align: center; font-family: var(--font-mono); }
+td.cod { font-weight: 600; font-family: var(--font-mono); }
+td.vacio { color: transparent; }
+td.sem { font-weight: 700; }
+tr.con td.ped { background: #86efac; } :root[data-theme="dark"] tr.con td.ped { background: #166534; }
+td.ped input { width: 70px; text-align: center; font: 600 13px var(--font-mono); border: 1px solid var(--line); border-radius: 5px; padding: 3px 4px; background: var(--surface); color: var(--ink); }
+td.ped input.excede { border-color: var(--bad); color: var(--bad); }
+th .ord { font-size: 10px; margin-left: 3px; }
+</style>
+<link rel="stylesheet" href="/nav.css">
+</head>
+<body>
+<div class="login" id="login" hidden>
+  <form id="loginForm">
+    <h2>Pedidos Casio</h2>
+    <div class="field"><label for="pw">Contraseña</label><input id="pw" type="password" autocomplete="current-password" required></div>
+    <p class="err" id="loginErr" role="alert"></p>
+    <button class="btn primary" type="submit" style="justify-content:center">Entrar</button>
+  </form>
+</div>
+<div class="wrap" id="app">
+  <nav class="solapas menu" aria-label="Paneles"><div class="mg"><a class="mt" href="/">Panel principal</a><button type="button" class="mc" aria-expanded="false" aria-label="Más opciones de Panel principal"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="ms"><a href="/margenes.html">Márgenes</a></div></div><div class="mg act"><a class="mt" href="/panel-casio.html">CASIO</a><button type="button" class="mc" aria-expanded="false" aria-label="Más opciones de CASIO"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="ms"><a href="/casio.html">Ingreso Casio</a><a href="/pedidos.html" aria-current="page">Pedidos</a></div></div></nav>
+  <header>
+    <h1>Pedidos Casio</h1>
+    <p class="lead">Cargá el Excel de stock de tu proveedor. Al lado de cada modelo ves tu stock, la venta de los últimos 6 meses, el último ingreso y el costo, tomados del Excel del sistema que cargás en Ingreso Casio. Completá el pedido y bajalo en Excel para mandárselo.</p>
+  </header>
+  <section class="card">
+    <div class="row">
+      <label class="btn primary" for="fileProv">Cargar Excel del proveedor<input class="file" type="file" id="fileProv" accept=".xlsx,.xls,.csv"></label>
+      <button type="button" class="btn primary" id="btnPedido">Descargar pedido en Excel</button>
+      <button type="button" class="btn" id="btnPlanilla">Descargar planilla completa</button>
+      <button type="button" class="btn" id="btnVaciar">Vaciar pedido</button>
+    </div>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+    <p class="muted" id="fuentes"></p>
+  </section>
+  <div class="kpis" id="kpis"></div>
+  <div class="row" style="justify-content:space-between">
+    <div class="row" id="chips"></div>
+    <input type="search" id="q" placeholder="Buscar modelo" aria-label="Buscar modelo">
+  </div>
+  <div class="tabla"><table>
+    <thead id="thead"></thead>
+    <tbody id="tb"></tbody>
+  </table></div>
+</div>
+<script src="/nav.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  var nf = new Intl.NumberFormat('es-AR'), usd = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function K(s) { return String(s == null ? '' : s).trim().toUpperCase().replace(/\s+/g, ''); }
+  function norm(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
+  function num(v) {
+    if (typeof v === 'number') return isFinite(v) ? v : NaN;
+    var t = String(v == null ? '' : v).trim().replace(/[$\s]/g, ''); if (!t || /^-+$/.test(t)) return NaN;
+    if (t.indexOf(',') > -1 && t.indexOf('.') > -1) t = t.replace(/\./g, '').replace(',', '.'); else if (/^-?\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, ''); else t = t.replace(',', '.');
+    var n = Number(t); return isFinite(n) ? n : NaN;
+  }
+  function dmy(iso) { return iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(2, 4) : ''; }
+  var st = { prov: null, cant: {}, sys: [], meses: null, sysMeta: null, filtro: 'todos', q: '', ord: { k: 'cod', dir: 1 } };
+
+  async function api(url, body) {
+    var r = await fetch(url, body ? { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : { credentials: 'same-origin' });
+    var d = await r.json().catch(function () { return {}; });
+    if (r.status === 401) { $('login').hidden = false; $('app').hidden = true; $('pw').focus(); throw new Error('login'); }
+    if (!r.ok) throw new Error(d.error || 'Error ' + r.status);
+    return d;
+  }
+  function msg(t, cls) { $('msg').className = 'msg' + (cls ? ' ' + cls : ''); $('msg').textContent = t; }
+
+  // Filas alineadas: un renglón por modelo, con la parte del proveedor y la mía.
+  function filas() {
+    var by = {}, out = [];
+    function fila(k) { return by[k] || (out.push(by[k] = { k: k, prov: null, mio: null }), by[k]); }
+    (st.prov ? st.prov.rows : []).forEach(function (r) { fila(K(r[0])).prov = { cod: r[0], stock: r[1], nombre: r[2] }; });
+    st.sys.forEach(function (r) { var f = fila(K(r.sku)); f.mio = r; });
+    out.forEach(function (f) {
+      f.cod = f.prov ? f.prov.cod : f.mio.sku;
+      f.sem = f.mio && f.mio.ventas ? f.mio.ventas.reduce(function (a, b) { return a + (b || 0); }, 0) : null;
+      f.ped = st.cant[f.cod] || 0;
+    });
+    return out;
+  }
+  function pasa(f) {
+    var q = st.q.trim().toUpperCase();
+    if (q && f.k.indexOf(q.replace(/\s+/g, '')) < 0 && !(f.prov && String(f.prov.nombre || '').toUpperCase().indexOf(q) > -1) && !(f.mio && String(f.mio.nombre || '').toUpperCase().indexOf(q) > -1)) return false;
+    switch (st.filtro) {
+      case 'prov': return !!(f.prov && f.prov.stock > 0);
+      case 'solo-prov': return !!(f.prov && !f.mio);
+      case 'solo-mio': return !!(f.mio && !f.prov);
+      case 'pedido': return f.ped > 0;
+      default: return true;
+    }
+  }
+  var COLS = [
+    { k: 'cod', t: 'Código', g: 'prov' }, { k: 'pst', t: 'Stock', g: 'prov' }, { k: 'ped', t: 'Pedido', g: 'ped' }, { sep: 1 },
+    { k: 'mst', t: 'Stock', g: 'mio' }, { k: 'mcod', t: 'Código', g: 'mio' }
+  ];
+  function cols() {
+    var c = COLS.slice(), ms = st.meses || ['Mes 1', 'Mes 2', 'Mes 3', 'Mes 4', 'Mes 5', 'Mes 6'];
+    ms.forEach(function (t, i) { c.push({ k: 'm' + i, t: t, g: 'mio' }); });
+    return c.concat([{ k: 'sem', t: 'Semestral', g: 'mio' }, { k: 'fec', t: 'Último ingreso', g: 'mio' }, { k: 'ing', t: 'Entró', g: 'mio' }, { k: 'cos', t: 'Costo USD', g: 'mio' }]);
+  }
+  function valor(f, k) {
+    var m = f.mio;
+    switch (k) {
+      case 'cod': return f.k; case 'pst': return f.prov ? f.prov.stock : null; case 'ped': return f.ped;
+      case 'mst': return m ? m.stock : null; case 'mcod': return m ? K(m.sku) : null; case 'sem': return f.sem;
+      case 'fec': return m ? m.fecha : null; case 'ing': return m ? m.ingreso : null; case 'cos': return m ? m.costo : null;
+      default: return m && m.ventas ? m.ventas[+k.slice(1)] : null;
+    }
+  }
+  // Números de arriba y botones de filtro (sin redibujar la tabla, para no perder lo que se está escribiendo).
+  function resumen(all) {
+    all = all || filas();
+    var ped = all.filter(function (f) { return f.ped > 0; });
+    var unid = ped.reduce(function (a, f) { return a + f.ped; }, 0), tot = ped.reduce(function (a, f) { return a + f.ped * (f.mio && f.mio.costo || 0); }, 0);
+    var sinCosto = ped.filter(function (f) { return !(f.mio && f.mio.costo); }).length;
+    $('kpis').innerHTML = [
+      [nf.format(st.prov ? st.prov.rows.length : 0), 'modelos del proveedor'],
+      [nf.format(st.sys.length), 'modelos en tu sistema'],
+      [nf.format(ped.length), 'modelos en el pedido'],
+      [nf.format(unid), 'unidades pedidas'],
+      ['US$ ' + usd.format(tot), 'costo estimado del pedido' + (sinCosto ? ' (' + sinCosto + ' sin costo)' : '')]
+    ].map(function (x) { return '<div class="kpi"><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('');
+    var F = [['todos', 'Todos'], ['prov', 'El proveedor tiene stock'], ['solo-prov', 'Solo el proveedor'], ['solo-mio', 'Solo en mi sistema'], ['pedido', 'En el pedido']];
+    var cuenta = function (id) { var g = st.filtro; st.filtro = id; var n = all.filter(pasa).length; st.filtro = g; return n; };
+    $('chips').innerHTML = F.map(function (f) { return '<button type="button" class="chip" data-f="' + f[0] + '" aria-pressed="' + (st.filtro === f[0]) + '">' + f[1] + ' <b>' + nf.format(cuenta(f[0])) + '</b></button>'; }).join('');
+  }
+  function render() {
+    var all = filas(), cs = cols();
+    resumen(all);
+    var o = st.ord;
+    var flecha = function (k) { return o.k === k ? '<span class="ord">' + (o.dir > 0 ? '▲' : '▼') + '</span>' : ''; };
+    var nMio = cs.filter(function (c) { return c.g === 'mio'; }).length;
+    $('thead').innerHTML = '<tr class="grupo"><th class="prov" colspan="2">Proveedor' + (st.prov ? ' · ' + esc(st.prov.fileName) : '') + '</th><th class="ped">Mi pedido</th><th class="sep"></th><th class="mio" colspan="' + nMio + '">Mi sistema' + (st.sysMeta ? ' · ' + esc(st.sysMeta.fileName) : '') + '</th></tr>' +
+      '<tr class="cols">' + cs.map(function (c) { return c.sep ? '<th class="sep"></th>' : '<th class="' + c.g + '" data-ord="' + c.k + '" title="Ordenar">' + esc(c.t) + flecha(c.k) + '</th>'; }).join('') + '</tr>';
+    var rows = all.filter(pasa).sort(function (a, b) {
+      var x = valor(a, o.k), y = valor(b, o.k);
+      if (x == null && y == null) return a.k.localeCompare(b.k);
+      if (x == null) return 1; if (y == null) return -1;
+      return (typeof x === 'string' ? x.localeCompare(y) : x - y) * o.dir || a.k.localeCompare(b.k);
+    });
+    var n = function (v) { return v == null ? '' : nf.format(v); };
+    var vta = function (v) { return v == null ? '' : v === 0 ? '-' : nf.format(v); };
+    $('tb').innerHTML = rows.map(function (f) {
+      var p = f.prov, m = f.mio, h = '<tr data-k="' + esc(f.k) + '"' + (f.ped > 0 ? ' class="con"' : '') + '>';
+      h += '<td class="prov cod">' + (p ? esc(p.cod) : '') + '</td><td class="prov c">' + (p ? n(p.stock) : '') + '</td>';
+      h += '<td class="ped c"><input type="number" min="0" step="1" inputmode="numeric" data-cod="' + esc(f.cod) + '" value="' + (f.ped || '') + '"' + (p && f.ped > (p.stock || 0) ? ' class="excede" title="Más de lo que tiene el proveedor"' : '') + ' aria-label="Pedido de ' + esc(f.cod) + '"></td><td class="sep"></td>';
+      if (!m) return h + '<td class="mio" colspan="' + nMio + '"></td></tr>';
+      h += '<td class="mio c">' + n(m.stock) + '</td><td class="mio cod">' + esc(m.sku) + '</td>';
+      for (var i = 0; i < (st.meses || [1, 2, 3, 4, 5, 6]).length; i++) h += '<td class="mio c">' + (m.ventas ? vta(m.ventas[i]) : '') + '</td>';
+      return h + '<td class="mio c sem">' + (f.sem == null ? '' : vta(f.sem)) + '</td><td class="mio c">' + dmy(m.fecha) + '</td><td class="mio c">' + n(m.ingreso) + '</td><td class="mio n">' + (m.costo == null ? '' : usd.format(m.costo)) + '</td></tr>';
+    }).join('') || '<tr><td colspan="' + cs.length + '" class="muted" style="padding:16px">' + (st.prov || st.sys.length ? 'No hay modelos con ese filtro.' : 'Cargá el Excel del proveedor para empezar.') + '</td></tr>';
+  }
+  function fuentes() {
+    var t = [];
+    t.push(st.prov ? 'Proveedor: ' + st.prov.fileName + ' (' + new Date(st.prov.uploadedAt).toLocaleString('es-AR') + ')' : 'Todavía no cargaste el Excel del proveedor.');
+    if (st.sysMeta) t.push('Sistema: ' + st.sysMeta.fileName + ' (cargado en Ingreso Casio el ' + new Date(st.sysMeta.uploadedAt).toLocaleString('es-AR') + ')');
+    else t.push('No hay Excel del sistema: cargalo en Ingreso Casio.');
+    if (st.sys.length && !st.sys.some(function (r) { return r.ventas; })) t.push('El Excel del sistema se cargó antes de que el panel leyera la venta por mes: volvé a cargarlo en Ingreso Casio para ver la venta semestral.');
+    $('fuentes').textContent = t.join(' · ');
+  }
+
+  // Guardado del pedido: se manda a los 0,7 s de dejar de escribir.
+  var pend = {}, timer = null;
+  function guardar() {
+    clearTimeout(timer);
+    timer = setTimeout(async function () {
+      var c = pend; pend = {};
+      if (!Object.keys(c).length) return;
+      try { await api('/api/system', { accion: 'cantidades', cambios: c }); msg('Pedido guardado.', 'ok'); }
+      catch (e) { if (e.message !== 'login') { Object.keys(c).forEach(function (k) { if (!(k in pend)) pend[k] = c[k]; }); msg('No se pudo guardar el pedido: ' + e.message + '. Se reintenta al seguir escribiendo.', 'err'); } }
+    }, 700);
+  }
+  $('tb').addEventListener('input', function (e) {
+    var i = e.target.closest('input[data-cod]'); if (!i) return;
+    var cod = i.getAttribute('data-cod'), v = Math.max(0, Math.round(Number(i.value) || 0));
+    if (v) st.cant[cod] = v; else delete st.cant[cod];
+    pend[cod] = v; guardar(); resumen();
+    var tr = i.closest('tr'); tr.classList.toggle('con', v > 0);
+    var ps = st.prov && st.prov.rows.filter(function (r) { return K(r[0]) === tr.getAttribute('data-k'); })[0];
+    i.classList.toggle('excede', !!(ps && v > (ps[1] || 0)));
+  });
+  $('tb').addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    var i = e.target.closest('input[data-cod]'); if (!i) return;
+    e.preventDefault();
+    var all = Array.prototype.slice.call($('tb').querySelectorAll('input[data-cod]')), n = all.indexOf(i) + (e.key === 'ArrowUp' ? -1 : 1);
+    if (all[n]) { all[n].focus(); all[n].select(); }
+  });
+  $('thead').addEventListener('click', function (e) {
+    var th = e.target.closest('[data-ord]'); if (!th) return;
+    var k = th.getAttribute('data-ord');
+    st.ord = st.ord.k === k ? { k: k, dir: -st.ord.dir } : { k: k, dir: /^(cod|mcod)$/.test(k) ? 1 : -1 };
+    render();
+  });
+  $('chips').addEventListener('click', function (e) { var b = e.target.closest('[data-f]'); if (b) { st.filtro = b.getAttribute('data-f'); render(); } });
+  $('q').addEventListener('input', function () { st.q = this.value; render(); });
+
+  function loadXlsx() {
+    return new Promise(function (ok, fail) {
+      if (window.XLSX) return ok(window.XLSX);
+      var s = document.createElement('script'); s.src = '/vendor/xlsx.full.min.js';
+      s.onload = function () { ok(window.XLSX); }; s.onerror = function () { fail(new Error('No se pudo cargar el lector de Excel.')); };
+      document.head.appendChild(s);
+    });
+  }
+  // Excel del proveedor: busca las columnas de código y stock por su título; si no las encuentra, usa A (código) y B (stock).
+  function leerProveedor(table) {
+    var hi = -1, cc = 0, cs = 1, cn = -1;
+    for (var i = 0; i < Math.min(table.length, 15); i++) {
+      var h = (table[i] || []).map(norm);
+      var a = h.findIndex(function (x) { return /^(cod|codigo|modelo|articulo|art|sku|producto)\b/.test(x); });
+      var b = h.findIndex(function (x, j) { return j !== a && /^(stock|disp|disponible|existencia|cant|cantidad|saldo)\b/.test(x); });
+      if (a > -1 && b > -1) { hi = i; cc = a; cs = b; cn = h.findIndex(function (x, j) { return j !== a && j !== b && /^(desc|descripcion|detalle|nombre)/.test(x); }); break; }
+    }
+    var rows = [], bad = 0;
+    table.slice(hi + 1).forEach(function (r) {
+      var cod = String(r[cc] == null ? '' : r[cc]).trim(); if (!cod) return;
+      var s = num(r[cs]);
+      if (isNaN(s) && String(r[cs] == null ? '' : r[cs]).trim() && !/^-+$/.test(String(r[cs]).trim())) { bad++; return; }
+      rows.push([cod, isNaN(s) ? 0 : Math.round(s), cn > -1 ? String(r[cn] == null ? '' : r[cn]).trim() : '']);
+    });
+    return { rows: rows, bad: bad, porTitulo: hi > -1 };
+  }
+  $('fileProv').addEventListener('change', async function () {
+    var f = this.files && this.files[0]; this.value = ''; if (!f) return;
+    msg('Leyendo “' + f.name + '”…');
+    try {
+      var X = await loadXlsx(), wb = X.read(await f.arrayBuffer(), { type: 'array' }), ws = wb.Sheets[wb.SheetNames[0]];
+      var rg = ws['!ref'] ? X.utils.decode_range(ws['!ref']) : null; if (rg && rg.s.c > 0) { rg.s.c = 0; ws['!ref'] = X.utils.encode_range(rg); }
+      var table = X.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
+      var p = leerProveedor(table);
+      if (!p.rows.length) { msg('No encontré modelos en el archivo. Tiene que tener el código en la columna A y el stock en la B (o columnas con los títulos “Código” y “Stock”).', 'err'); return; }
+      var d = await api('/api/system', { accion: 'proveedor', fileName: f.name, rows: p.rows });
+      st.prov = d.pedido.proveedor; st.cant = d.pedido.cantidades || {};
+      fuentes(); render();
+      msg('Listo: ' + nf.format(st.prov.rows.length) + ' modelos del proveedor' + (p.bad ? ' (' + p.bad + ' filas con stock ilegible omitidas)' : '') + '. El pedido que venías armando se mantiene.', 'ok');
+    } catch (e) { if (e.message !== 'login') msg('No se pudo cargar: ' + e.message, 'err'); }
+  });
+  function hoy() { var d = new Date(); return ('0' + d.getDate()).slice(-2) + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + d.getFullYear(); }
+  $('btnPedido').addEventListener('click', async function () {
+    var ped = filas().filter(function (f) { return f.ped > 0; }).sort(function (a, b) { return a.k.localeCompare(b.k); });
+    if (!ped.length) { msg('El pedido está vacío: completá la columna Pedido.', 'err'); return; }
+    var X = await loadXlsx();
+    var ws = X.utils.aoa_to_sheet([['Código', 'Cantidad']].concat(ped.map(function (f) { return [f.cod, f.ped]; })).concat([['Total', ped.reduce(function (a, f) { return a + f.ped; }, 0)]]));
+    ws['!cols'] = [{ wch: 20 }, { wch: 10 }];
+    var wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Pedido');
+    X.writeFile(wb, 'Pedido Casio ' + hoy() + '.xlsx');
+  });
+  $('btnPlanilla').addEventListener('click', async function () {
+    var X = await loadXlsx(), cs = cols().filter(function (c) { return !c.sep; });
+    var head = cs.map(function (c) { return (c.g === 'prov' ? 'Proveedor ' : c.g === 'mio' ? 'Mi ' : '') + c.t; });
+    var data = filas().filter(pasa).sort(function (a, b) { return a.k.localeCompare(b.k); }).map(function (f) {
+      return cs.map(function (c) {
+        if (c.k === 'cod') return f.prov ? f.prov.cod : ''; if (c.k === 'mcod') return f.mio ? f.mio.sku : '';
+        if (c.k === 'fec') return f.mio && f.mio.fecha ? dmy(f.mio.fecha) : '';
+        var v = valor(f, c.k); return v == null || (c.k === 'ped' && !v) ? null : v;
+      });
+    });
+    var ws = X.utils.aoa_to_sheet([head].concat(data));
+    ws['!cols'] = head.map(function (h, i) { return { wch: i === 0 || cs[i].k === 'mcod' ? 18 : 11 }; });
+    var wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Planilla');
+    X.writeFile(wb, 'Planilla pedido Casio ' + hoy() + '.xlsx');
+  });
+  $('btnVaciar').addEventListener('click', async function () {
+    var n = Object.keys(st.cant).length;
+    if (!n) { msg('El pedido ya está vacío.'); return; }
+    if (!confirm('¿Borrar las cantidades de los ' + n + ' modelos del pedido? Esto no se puede deshacer.')) return;
+    try { var d = await api('/api/system', { accion: 'cantidades', cambios: {}, vaciar: true }); st.cant = d.pedido.cantidades || {}; pend = {}; render(); msg('Pedido vaciado.', 'ok'); }
+    catch (e) { if (e.message !== 'login') msg(e.message, 'err'); }
+  });
+
+  $('loginForm').addEventListener('submit', async function (e) {
+    e.preventDefault(); $('loginErr').textContent = '';
+    try {
+      var r = await fetch('/api/session', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: $('pw').value }) });
+      var d = await r.json().catch(function () { return {}; });
+      if (!r.ok) throw new Error(d.error || 'No se pudo entrar.');
+      $('pw').value = ''; $('login').hidden = true; $('app').hidden = false; boot();
+    } catch (err) { $('loginErr').textContent = err.message; }
+  });
+  window.addEventListener('beforeunload', function (e) { if (Object.keys(pend).length) { e.preventDefault(); e.returnValue = ''; } });
+  async function boot() {
+    try {
+      var d = await api('/api/system?pedido=1');
+      st.prov = d.pedido.proveedor; st.cant = d.pedido.cantidades || {};
+      st.sys = d.sistema.rows || []; st.sysMeta = d.sistema.meta; st.meses = st.sysMeta && st.sysMeta.meses || null;
+      fuentes(); render();
+    } catch (e) { if (e.message !== 'login') msg(e.message, 'err'); }
+  }
+  boot();
+})();
+</script>
+</body>
+</html>
