@@ -33,7 +33,7 @@ export const items = [
     ],
   }),
   // Para probar varias promociones vigentes a la vez (ver promos)
-  ...['MLA2020', 'MLA2021', 'MLA2022'].map((id) => P(id, 'PROMO-' + id.slice(3), 'Reloj de prueba ' + id, 100000, 5)),
+  ...['MLA2020', 'MLA2021', 'MLA2022', 'MLA2023', 'MLA2024', 'MLA2025'].map((id) => P(id, 'PROMO-' + id.slice(3), 'Reloj de prueba ' + id, 100000, 5)),
   P('MLA2010', 'F-91W-1', 'Reloj Casio F-91W Clásico', 39900, 12, { catalog_listing: true, item_relations: [{ id: 'MLA2003', variation_id: null, stock_relation: 1 }] }),
 ];
 // Catálogo sincronizado: el stock de MLA2003 y MLA2010 es el mismo.
@@ -69,7 +69,21 @@ const promos = {
   MLA2021: [{ id: 'P-DEAL-NAV', type: 'DEAL', status: 'started', name: 'Navidad', price: 70000, original_price: 100000, min: 40000, max: 95000 }, { id: 'P-SMART', type: 'SMART', status: 'started', name: 'Automática', price: 60000 }],
   // el descuento propio no puede llegar al precio + 1.000 (menos de 5% de descuento)
   MLA2022: [{ id: 'P-DEAL-NAV', type: 'DEAL', status: 'started', name: 'Navidad', price: 70000, original_price: 100000, min: 40000, max: 95000 }, { id: 'PD-22', type: 'PRICE_DISCOUNT', status: 'started', price: 65000, original_price: 100000, finish_date: '2099-01-01T00:00:00Z' }],
+  // Campaña propia "12 ene" (SELLER_CAMPAIGN) y campaña "Verano" de Mercado Libre (DEAL) para sumarse.
+  // MLA2023: sin promociones (la campaña propia ni figura en la publicación).
+  MLA2023: [{ id: 'P-VER', type: 'DEAL', status: 'candidate', name: 'Verano', original_price: 100000, min: 40000, max: 95000 }],
+  // MLA2024 y MLA2025: en "12 ene" a 80.000
+  MLA2024: [{ id: 'P-VER', type: 'DEAL', status: 'candidate', name: 'Verano', original_price: 100000, min: 40000, max: 95000 },
+    { id: 'S-12ENE', type: 'SELLER_CAMPAIGN', sub_type: 'FLEXIBLE_PERCENTAGE', status: 'started', name: '12 ene', price: 80000, original_price: 100000 }],
+  MLA2025: [{ id: 'P-VER', type: 'DEAL', status: 'candidate', name: 'Verano', original_price: 100000, min: 40000, max: 95000 },
+    { id: 'S-12ENE', type: 'SELLER_CAMPAIGN', sub_type: 'FLEXIBLE_PERCENTAGE', status: 'started', name: '12 ene', price: 80000, original_price: 100000 }],
 };
+// Campañas del vendedor (GET /seller-promotions/users/:id)
+const campaniasUsuario = [
+  { id: 'S-12DIC', type: 'SELLER_CAMPAIGN', sub_type: 'FLEXIBLE_PERCENTAGE', name: '12 dic', status: 'finished', start_date: '2026-11-12T03:00:00Z', finish_date: '2026-12-12T02:59:59Z' },
+  { id: 'S-12ENE', type: 'SELLER_CAMPAIGN', sub_type: 'FLEXIBLE_PERCENTAGE', name: '12 ene', status: 'started', start_date: '2026-12-12T03:00:00Z', finish_date: '2027-01-12T02:59:59Z' },
+  { id: 'P-VER', type: 'DEAL', name: 'Verano', status: 'started', start_date: '2026-12-20T03:00:00Z', finish_date: '2027-02-28T02:59:59Z' },
+];
 const finalPrice = (it) => {
   const vig = (promos[it.id] || []).filter((p) => p.status === 'started' && p.price);
   return vig.length ? Math.min(...vig.map((p) => p.price)) : it.price;
@@ -120,6 +134,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (p === '/__stats') return json(res, 200, stats);
+  if (p === '/__promos') return json(res, 200, promos[u.searchParams.get('id')] || []);
   if (p === '/__rechazar') { rechazaConPromo = u.searchParams.get('v') === '1'; return json(res, 200, { rechazaConPromo }); }
   if (p === '/__item') return json(res, 200, items.find((x) => x.id === u.searchParams.get('id')) || null);
 
@@ -213,6 +228,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   // --- Promociones ---
+  if ((m = p.match(/^\/seller-promotions\/users\/\d+$/))) return json(res, 200, { results: campaniasUsuario });
   if ((m = p.match(/^\/seller-promotions\/items\/(MLA\d+)$/))) {
     const id = m[1], list = promos[id] || (promos[id] = []);
     if (req.method === 'GET') return json(res, 200, list.map(({ min, max, ...x }) => x));
@@ -233,6 +249,21 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'PUT' && pr.status !== 'started') return json(res, 400, { message: 'item not in promotion' });
       if (req.method === 'PUT' && b.deal_price > pr.price) return json(res, 400, { message: 'deal_price can only be lowered' });
       pr.status = 'started'; pr.price = b.deal_price;
+      // Como pasa en Mercado Libre: al entrar a una campaña de Mercado Libre, la publicación sale de la campaña propia.
+      for (const x of list) if (x.type === 'SELLER_CAMPAIGN' && x.status !== 'candidate') { x.status = 'candidate'; delete x.price; }
+      return json(res, 200, { price: b.deal_price });
+    }
+    if (b.promotion_type === 'SELLER_CAMPAIGN' && req.method === 'POST') {
+      const it = items.find((x) => x.id === id);
+      let pr = list.find((x) => x.id === b.promotion_id);
+      const c = campaniasUsuario.find((x) => x.id === b.promotion_id);
+      if (!pr && !c) return json(res, 404, { message: 'promotion not found' });
+      if (pr && pr.status !== 'candidate') return json(res, 400, { message: 'item already in promotion' });
+      if (b.deal_price > it.price * 0.9) return json(res, 400, { message: 'discount must be at least 10%' });
+      if (!pr) list.push((pr = { id: c.id, type: c.type, sub_type: c.sub_type, name: c.name, original_price: it.price }));
+      // Si ya hay otra promoción vigente más baja, esta queda programada.
+      const otra = list.find((x) => x !== pr && x.status === 'started' && x.price && x.price < b.deal_price);
+      pr.status = otra ? 'pending' : 'started'; pr.price = b.deal_price;
       return json(res, 200, { price: b.deal_price });
     }
     if (b.promotion_type === 'PRICE_DISCOUNT' && req.method === 'POST') {

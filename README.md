@@ -152,3 +152,11 @@ npm run dev     # panel local en http://localhost:3000 (sin base de datos real)
 ## Formato del Excel del sistema (desde 29/12/2026)
 
 Panel principal, Panel CASIO, Márgenes (CSV) e Ingreso Casio leen el Excel por posición de columna, sin preguntar: **A** SKU, **J** stock, **M** último ingreso (fecha), **N** cantidad que entró en ese ingreso, **R** costo en dólares sin IVA. El nombre se toma de una columna "Descripción/Nombre" si la hay. Si el archivo no tiene ese formato, se sigue usando la elección de columnas de antes.
+
+## Campaña propia del mes ("12 ene") y campañas de Mercado Libre
+
+La campaña propia es la SELLER_CAMPAIGN que se llama "12" + las tres letras del mes en que termina. Al aplicar un precio eligiendo una campaña de Mercado Libre (DEAL, p. ej. "Verano") en Márgenes, Ingreso Casio o el Panel, Mercado Libre saca la publicación de la campaña propia; el panel la vuelve a sumar para que quede **programada**:
+- si no estaba en la campaña propia: se suma al precio elegido + $1.000;
+- si estaba a un precio menor o igual al elegido: sale y vuelve a entrar al precio elegido + $1.000;
+- si estaba a un precio mayor: queda con el precio que tenía.
+Si ese precio no deja el 10% de descuento que pide la campaña, se avisa antes de aplicar.

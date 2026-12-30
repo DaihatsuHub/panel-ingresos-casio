@@ -211,6 +211,32 @@ try {
   r = await ap('MLA2022', 94400, { promoId: 'P-DEAL-NAV', expected: 65000, sacar: ['PD-22'] }); assert.deepEqual([r.j.precioFinal, r.j.ajustes[0].sacada], [94400, true]);
   pass('otras promociones vigentes: pasan a $1.000 más que la elegida; las de Mercado Libre no se tocan; sacar una requiere confirmarlo');
 
+  // 7a. Campaña de Mercado Libre ("Verano") sin perder la campaña propia del mes ("12 ene"): queda programada
+  const ver = (itemId, price, extra) => post('/api/apply-price', { itemId, price, ...(extra ? { mode: 'apply', promoId: 'P-VER', confirm: true, ...extra } : { mode: 'preview' }) });
+  const enItem = async (id) => (await (await fetch('http://localhost:4010/__promos?id=' + id)).json()).map((x) => [x.id, x.status, x.price ?? null]);
+  // sin ninguna promoción: entra a Verano y se suma a 12 ene a precio + 1.000
+  r = await ver('MLA2023', 70000);
+  assert.deepEqual([r.j.propia?.nombre, r.j.propia?.precioActual, r.j.propia?.objetivo, r.j.propia?.puede], ['12 ene', null, 71000, true], JSON.stringify(r.j.propia));
+  r = await ver('MLA2023', 70000, { expected: 100000 });
+  assert.deepEqual([r.j.aplicado, r.j.precioFinal, r.j.propia.ok, r.j.propia.precio, r.j.propia.estado], [true, 70000, true, 71000, 'pending'], JSON.stringify(r.j));
+  assert.deepEqual(await enItem('MLA2023'), [['P-VER', 'started', 70000], ['S-12ENE', 'pending', 71000]]);
+  // en 12 ene a 80.000 y Verano más caro (85.000): sale de 12 ene y vuelve a 86.000
+  r = await ver('MLA2024', 85000);
+  assert.deepEqual([r.j.propia.precioActual, r.j.propia.objetivo, r.j.frenan.find((f) => f.promoId === 'S-12ENE')?.propia], [80000, 86000, true]);
+  r = await ver('MLA2024', 85000, { expected: 80000, ajustar: ['S-12ENE'] });
+  assert.deepEqual([r.j.aplicado, r.j.precioFinal, r.j.propia.precio, r.j.propia.estado, r.j.ajustes.length], [true, 85000, 86000, 'pending', 0], JSON.stringify(r.j));
+  assert.deepEqual(await enItem('MLA2024'), [['P-VER', 'started', 85000], ['S-12ENE', 'pending', 86000]]);
+  // en 12 ene a 80.000 y Verano más barato (70.000): 12 ene queda programada a 80.000
+  r = await ver('MLA2025', 70000);
+  assert.match(r.j.propia.texto, /Sigue en “12 ene” a \$ 80\.000/);
+  r = await ver('MLA2025', 70000, { expected: 80000 });
+  assert.deepEqual([r.j.precioFinal, r.j.propia.precio, r.j.propia.estado], [70000, 80000, 'pending'], JSON.stringify(r.j));
+  assert.deepEqual(await enItem('MLA2025'), [['P-VER', 'started', 70000], ['S-12ENE', 'pending', 80000]]);
+  // si el precio + 1.000 no deja el 10% de descuento que pide la campaña propia, se avisa antes
+  r = await ver('MLA2024', 90000);
+  assert.equal(r.j.propia.puede, false); assert.match(r.j.propia.motivo, /10%/);
+  pass('campaña de Mercado Libre: la campaña propia del mes queda programada (precio + 1.000 o el que tenía)');
+
   // 7b. Precio de lista sin tocar el precio final
   const lp2 = (itemId, price, extra) => post('/api/apply-price', { itemId, price, ...(extra ? { mode: 'lista-apply', confirm: true, ...extra } : { mode: 'lista-preview' }) });
   const fin = async (id) => (await lp2(id, 1)).j.precioFinal;
